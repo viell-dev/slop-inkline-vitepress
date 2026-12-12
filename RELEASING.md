@@ -52,8 +52,9 @@ did about it. Automated checks and reviews by agents do not count for it.
 The README packed into each version is that version's documentation, and npm
 shows it on the package's page. The README on `main` describes `main`, and the
 changelog's `Unreleased` section lists what no release has yet. A version's
-changelog section is its release notes, and opens by saying its stage. Before
-the first stable release, the plugin gets a documentation site.
+changelog section is its release notes, and opens by saying its stage. The
+README stays the plugin's documentation, with no separate site, as decided in
+[#7](https://github.com/viell-dev/slop-inkline-vitepress/issues/7).
 
 ## Preparing a release
 
