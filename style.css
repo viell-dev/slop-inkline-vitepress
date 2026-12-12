@@ -1,0 +1,52 @@
+/*
+ * Inkline for VitePress: inks in pages. Import it in the site's theme:
+ *
+ *     import "vitepress-plugin-inkline-obsidian/style.css";
+ *
+ * An ink sits in the line as a character: as tall as a line of text, 1.5 em,
+ * with its baseline, 0.375 em above its bottom, on the text's. Its ink is in
+ * the text's colour, painted through a mask of its own pixels, which are moved
+ * out of sight. The plugin gives each image its ratio of width to height, as
+ * --inkline-ratio, and a class whose rule gives it its mask, as
+ * --inkline-mask. These are the rules for inks in notes of the Obsidian
+ * plugin, without its rules for sizes given in a link, which Markdown images
+ * here do not have.
+ *
+ * A symbol can't break across lines as a long word does, so one wider than
+ * the space it is in, as in a narrow table cell, shrinks evenly to fit it. Its
+ * box takes the space's width and keeps the line's height, and its ink is
+ * drawn in that box whole and smaller: three quarters of the way down the
+ * height left over, as its baseline is three quarters of the way down it, so
+ * that the baseline stays on the text's.
+ *
+ * The box has its width before the file loads, from its ratio, so the text
+ * does not move when it does. The ink keeps the text's colour in a forced
+ * colours mode, such as Windows' contrast themes, which would otherwise paint
+ * its background, and so the whole ink, in the page's background colour.
+ */
+img.inkline-symbol {
+  display: inline-block;
+  width: auto;
+  max-width: 100%;
+  height: 1.5em;
+  aspect-ratio: auto var(--inkline-ratio);
+  margin: 0;
+  vertical-align: -0.375em;
+  object-fit: contain;
+  object-position: -99999px 0;
+  background-color: currentColor;
+  mask-image: var(--inkline-mask);
+  mask-repeat: no-repeat;
+  mask-size: min(100%, calc(1.5em * var(--inkline-ratio))) auto;
+  mask-position: 0 75%;
+  forced-color-adjust: none;
+}
+
+/*
+ * VitePress's default theme gives images in a page a margin above and below,
+ * by a rule as specific as the one above, which would win if its styles came
+ * later.
+ */
+.vp-doc img.inkline-symbol {
+  margin: 0;
+}

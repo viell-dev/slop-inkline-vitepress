@@ -1,0 +1,29 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    labels: ["Type: Maintenance"]
+    schedule:
+      interval: weekly
+    # A version becomes a candidate a week after its publication, which leaves
+    # time for a compromised or broken release to be found and withdrawn.
+    cooldown:
+      default-days: 7
+    ignore:
+      # typescript-eslint supports TypeScript only below 6.1.
+      - dependency-name: typescript
+        versions: [">=6.1.0"]
+      # The type definitions follow the lowest Node.js version the tools are
+      # developed on, 24.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+    groups:
+      development:
+        dependency-type: development
+  - package-ecosystem: github-actions
+    directory: /
+    labels: ["Type: Maintenance"]
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7

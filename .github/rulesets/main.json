@@ -1,14 +1,21 @@
 {
-  "name": "PRs for main",
+  "name": "PRs and CI for main",
   "target": "branch",
   "enforcement": "active",
   "bypass_actors": [],
   "conditions": {
-    "ref_name": { "include": ["~DEFAULT_BRANCH"], "exclude": [] }
+    "ref_name": {
+      "include": ["~DEFAULT_BRANCH"],
+      "exclude": []
+    }
   },
   "rules": [
-    { "type": "deletion" },
-    { "type": "non_fast_forward" },
+    {
+      "type": "deletion"
+    },
+    {
+      "type": "non_fast_forward"
+    },
     {
       "type": "pull_request",
       "parameters": {
@@ -19,6 +26,31 @@
         "required_review_thread_resolution": true,
         "allowed_merge_methods": ["merge"],
         "required_reviewers": []
+      }
+    },
+    {
+      "type": "required_status_checks",
+      "parameters": {
+        "strict_required_status_checks_policy": false,
+        "do_not_enforce_on_create": false,
+        "required_status_checks": [
+          {
+            "context": "verify (ubuntu-latest, Node.js 24)",
+            "integration_id": 15368
+          },
+          {
+            "context": "verify (windows-latest, Node.js 24)",
+            "integration_id": 15368
+          },
+          {
+            "context": "verify (ubuntu-latest, Node.js 22.12.0)",
+            "integration_id": 15368
+          },
+          {
+            "context": "browsers",
+            "integration_id": 15368
+          }
+        ]
       }
     }
   ]

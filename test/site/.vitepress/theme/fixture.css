@@ -1,0 +1,14 @@
+/* A point on the text's baseline, for the browser tests to measure from. */
+.probe {
+  display: inline-block;
+  width: 0;
+  height: 0;
+}
+
+.large {
+  font-size: 2em;
+}
+
+.narrow {
+  width: 120px;
+}
