@@ -211,6 +211,18 @@ test.describe("an ink in a page", () => {
     expectDifferent(measured.corner, measured.text, "the transparent corner");
   });
 
+  test("in a heading, is named in the outline by a copy of its name that takes no space", async ({
+    page,
+  }) => {
+    await page.goto("./");
+    await expect(page.locator(".VPDocAsideOutline .outline-link")).toHaveText([
+      "A heading with tower in it",
+    ]);
+    const name = await page.locator("main h2 .inkline-alt").boundingBox();
+    expect(name?.width).toBeLessThanOrEqual(1);
+    expect(name?.height).toBeLessThanOrEqual(1);
+  });
+
   test("grows with the text it is in", async ({ page }) => {
     await page.goto("./");
     const measured = await measure(page, page.locator("#large-tower"), tower);

@@ -60,7 +60,9 @@ The plugin needs VitePress 2, from `2.0.0-alpha.21`, and Node.js 22.12 or later.
    ```
 
 The image's alternative text is what a screen reader says for the ink, so give
-each ink its name or reading there.
+each ink its name or reading there. In a heading, it also stands in for the ink
+where VitePress shows the heading as text: in the outline, the search box, the
+page's title, and the label of the heading's link.
 
 An ink is as tall as a line of text and sits on the text's baseline, in the
 text's colour, in either colour mode. It grows and shrinks with the font around
@@ -159,8 +161,6 @@ Where the build stops below, it stops at a Markdown image or the shorthand.
 - An image on another website is left as VitePress shows any image.
 - A missing ink, or a file that is not a PNG, stops the build with the page and
   the image's path.
-- The search box and the page's outline show a heading's text without its inks,
-  as they do for any image.
 
 ## Contributing
 

@@ -10,7 +10,9 @@
  * VitePress moves a page's `<style>` blocks into its Vue component, and Vite
  * resolves the URL there as it resolves the image's own, so both name the same
  * hashed file or data URL. CSS cannot take a URL from an attribute, so this is
- * what gives the mask the right file without a script.
+ * what gives the mask the right file without a script. In a heading, it also
+ * writes each ink's alternative text after it, hidden, where VitePress reads
+ * the heading's text.
  *
  * The image renderer writes the `<img>` itself, without the width and height
  * VitePress gives other local images: those would show the ink at the size of
@@ -114,7 +116,8 @@ function findInks(
     return;
   }
   const rules = new Map<string, string>();
-  for (const block of state.tokens) {
+  for (const [index, block] of state.tokens.entries()) {
+    const shown = new Set<Token>();
     for (const token of block.children ?? []) {
       if (token.type !== "image") {
         continue;
@@ -140,10 +143,14 @@ function findInks(
       }
       const relative = relativeUrl(page, copy.file);
       inks.set(token, { src: relative, copy });
+      shown.add(token);
       rules.set(
         copy.className,
         `.${copy.className}{--inkline-mask:url("${cssString(relative)}")}`,
       );
+    }
+    if (shown.size > 0 && state.tokens[index - 1]?.type === "heading_open") {
+      nameInksInHeading(state, block, shown);
     }
   }
   if (rules.size > 0) {
@@ -152,6 +159,79 @@ function findInks(
     style.content = `<style>\n${[...rules.values()].join("\n")}\n</style>\n`;
     state.tokens.push(style);
   }
+}
+
+/**
+ * Writes each ink's alternative text after it in a heading, hidden from sight
+ * and from screen readers, which read the image's.
+ *
+ * VitePress leaves images out wherever it takes a heading's text: the outline
+ * reads the text in the page, the search reads the rendered heading without its
+ * tags, and the page's title, and its headers where a site asks for them, read
+ * the heading's text tokens. The hidden text stands in for the ink in all of
+ * them. The heading's id already holds the image's alternative text, and the
+ * label of the heading's link, made with the id before this rule runs, gets it
+ * here.
+ */
+function nameInksInHeading(
+  state: StateCore,
+  heading: Token,
+  shown: ReadonlySet<Token>,
+): void {
+  const children = heading.children ?? [];
+  const before = headingText(children);
+  heading.children = children.flatMap((token) => {
+    if (!shown.has(token)) {
+      return [token];
+    }
+    const alt = state.md.renderer.renderInlineAsText(
+      token.children ?? [],
+      state.md.options,
+      state.env,
+    );
+    if (alt === "") {
+      return [token];
+    }
+    const open = new state.Token("inkline_alt_open", "span", 1);
+    open.attrs = [
+      ["class", "inkline-alt"],
+      ["aria-hidden", "true"],
+    ];
+    const text = new state.Token("text", "", 0);
+    text.content = alt;
+    return [
+      token,
+      open,
+      text,
+      new state.Token("inkline_alt_close", "span", -1),
+    ];
+  });
+  const after = headingText(heading.children);
+  for (const token of heading.children) {
+    const label = token.attrGet("aria-label");
+    if (
+      token.type === "link_open" &&
+      token.attrGet("class")?.split(" ").includes("header-anchor") === true &&
+      label?.includes(`“${before}”`) === true
+    ) {
+      token.attrSet(
+        "aria-label",
+        label.replace(`“${before}”`, () => `“${after}”`),
+      );
+    }
+  }
+}
+
+/**
+ * A heading's text as VitePress reads it from its tokens for the label of its
+ * link: its text and code, without images.
+ */
+function headingText(children: readonly Token[]): string {
+  return children
+    .filter((token) => token.type === "text" || token.type === "code_inline")
+    .map((token) => token.content)
+    .join("")
+    .trim();
 }
 
 /**

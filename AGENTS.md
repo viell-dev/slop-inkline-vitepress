@@ -60,6 +60,12 @@ screenshots use synthetic inks only.
     component, where Vite resolves its URLs as it does the template's.
   - The files a render adds to `env.includes` are watched, and the page is
     rendered again when one changes.
+  - VitePress leaves images out of a heading's text everywhere it takes it: the
+    outline reads the heading's text in the page, local search the rendered
+    heading without its tags, and the page's title the heading's text tokens.
+    Its anchor rule runs before the plugin's core rule, so the heading's id
+    already holds the image's alternative text, and the label of the heading's
+    link has to be given the ink's text afterwards.
   - VitePress renders a custom container's title with `md.renderInline`, apart
     from the page and without its path, so the core rule cannot make a copy
     there; the image renderer refuses an ink that reaches it without one rather

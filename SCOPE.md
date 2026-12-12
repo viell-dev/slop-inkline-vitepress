@@ -35,6 +35,9 @@ each symbol is, how it reads, and what it means, written beside it.
   changes. The plugin adds no syntax of Obsidian's, such as wikilinks or
   `![[...]]` embeds: its purpose is to show inks in the line like text, not to
   bring Obsidian notes into VitePress.
+- **Inks in headings keep their names.** Where VitePress shows a heading as
+  text, as in its outline, its search, and the page's title, an ink in it reads
+  as its alternative text, since an ink stands for text.
 - **Built ahead, with no script in the browser.** The page shows the ink through
   a CSS mask filled with the text's colour, so the ink follows the text in
   quotes, links, tip boxes, either colour mode, and any theme, with no colour to
