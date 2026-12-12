@@ -42,11 +42,11 @@ each symbol is, how it reads, and what it means, written beside it.
 - **Published copies hold only the picture.** An ink file holds the strokes it
   was drawn with, any erased ink, the whole of a traced or imported layer, and
   text such as readings and translations. An ink the plugin shows publishes none
-  of that: the build makes a copy of each ink a page shows that keeps only what
-  shows the picture, and leaves the site's source files as they are. A copy is a
-  picture rather than an ink, and is published as one, so `tower.ink.png` is
-  published as `tower.<hash>.png`. What a reader needs to know about an ink is
-  written in the page.
+  of that: for each ink shown with a Markdown image or the shorthand, the build
+  makes a copy that keeps only what shows the picture, and leaves the site's
+  source files as they are. A copy is a picture rather than an ink, and is
+  published as one, so `tower.ink.png` is published as `tower.<hash>.png`. What
+  a reader needs to know about an ink is written in the page.
 - **A shorthand, off unless a site turns it on.** For text with many inks,
   `;;tower` can stand for `![tower](./inks/tower.ink.png)`, with the trigger and
   the folder the site's to choose. It becomes the standard image as the page is
@@ -65,8 +65,9 @@ each symbol is, how it reads, and what it means, written beside it.
 - **Ink files the site uses in other ways.** The plugin makes copies for the
   inks its images show. An ink file that the site names any other way, such as
   in an HTML image, a component, a script, or a style sheet, is the site's own
-  choice, and VitePress publishes it as it does any file. The plugin neither
-  copies it nor stops the build for it.
+  choice, and VitePress publishes it as it does any file, even where the same
+  ink is also shown with an image. The plugin neither copies it nor stops the
+  build for it.
 
 ## The name
 

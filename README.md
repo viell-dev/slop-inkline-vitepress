@@ -138,17 +138,19 @@ Only Markdown images and the shorthand get copies. An ink file that the site
 names any other way, such as an HTML image in a page, as in
 `<img src="./inks/tower.ink.png">`, a Vue component, a script, or a style
 sheet's `url()`, is to VitePress a file like any other, which it publishes as it
-is, with the ink's drawing and text. To set an ink's size, give its image a
-class, as above.
+is, with the ink's drawing and text, even where the same ink is also shown with
+an image. To set an ink's size, give its image a class, as above.
 
 Each copy is published as a file of its own rather than written into the page,
 whatever its size, so the browser loads it once for every page that uses it.
 
 ## Limits
 
+Where the build stops below, it stops at a Markdown image or the shorthand.
+
 - VitePress publishes the files in its `public` directory as they are, record
-  and all. The build stops at an image of an ink there, whether its path starts
-  from the site's root, as in `/tower.ink.png`, or is relative; keep inks
+  and all. The build stops at a Markdown image of an ink there, whether its path
+  starts from the site's root, as in `/tower.ink.png`, or is relative; keep inks
   outside `public` and link them with relative paths.
 - The build stops at an ink in a custom container's title, as in
   `::: tip ![tower](./inks/tower.ink.png)`: VitePress renders the title apart
