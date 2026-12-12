@@ -338,6 +338,14 @@ describe("the shorthand", () => {
     expect(html).toMatch(/^<p>;;tower <img [^>]*><\/p>$/m);
   });
 
+  test("stops in a custom container's title, as the long form does", async () => {
+    await expect(
+      render("::: tip The ;;tower\n\nText.\n\n:::", "index.md", on),
+    ).rejects.toThrow(
+      "Inkline cannot show the ink ;;tower (./inks/tower.ink.png) in index.md: VitePress renders the text it is in apart from the page",
+    );
+  });
+
   test("names the shorthand, its file, and the page when the ink is missing", async () => {
     await expect(
       render("The ;;gone ink.", "guide/page.md", { folder: "@/inks" }),

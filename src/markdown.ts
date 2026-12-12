@@ -66,8 +66,16 @@ export function inklineMarkdown(
     const ink = token === undefined ? undefined : inks.get(token);
     if (token === undefined || ink === undefined) {
       const src = token?.attrGet("src");
-      if (src != null && inkPathname(src) !== undefined) {
-        throw apartFromPage(src, env as Partial<MarkdownEnv>);
+      if (
+        token !== undefined &&
+        src != null &&
+        inkPathname(src) !== undefined
+      ) {
+        const written = shorthands.get(token);
+        throw apartFromPage(
+          written === undefined ? src : `${written} (${src})`,
+          env as Partial<MarkdownEnv>,
+        );
       }
       return image === undefined
         ? self.renderToken(tokens, idx, options)

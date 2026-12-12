@@ -79,12 +79,7 @@ export function inklineShorthand(
   );
   md.core.ruler.after("inline", "inkline_shorthand", (state) => {
     const env = state.env as Partial<MarkdownEnv>;
-    // As the rule that finds inks: a renderer without a page's path gets the
-    // text as it is.
     const page = env.realPath ?? env.path;
-    if (page === undefined) {
-      return;
-    }
     const expand = (token: Token): Token[] => {
       if (!token.content.includes(options.trigger)) {
         return [token];
@@ -141,13 +136,21 @@ function text(state: StateCore, from: Token, content: string): Token {
   return token;
 }
 
-/** The long form's path for an ink, relative to the page. */
+/**
+ * The long form's path for an ink, relative to the page. Text that VitePress
+ * renders apart from a page, such as a custom container's title, has no page:
+ * there the path keeps the folder as written, and the image renderer stops the
+ * build, as it does for the long form.
+ */
 function inkSrc(
   folder: string,
   name: string,
-  page: string,
+  page: string | undefined,
   copies: Copies,
 ): string {
+  if (page === undefined) {
+    return `${folder.replace(/[\\/]+$/, "")}/${name}.ink.png`;
+  }
   let file: string;
   if (folder.startsWith("@")) {
     if (copies.sourceDir === undefined) {
