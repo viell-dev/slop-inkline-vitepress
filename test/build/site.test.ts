@@ -10,6 +10,7 @@ import { beforeAll, describe, expect, test } from "vitest";
 import { stripInk } from "../../src/png.ts";
 import { chunkTypes, imageData, makeInk } from "../support/inks.ts";
 import {
+  copyName,
   inks,
   prepareSite,
   vitepressCommand,
@@ -45,6 +46,30 @@ function hashes(root: string): Record<string, string> {
         .digest("hex"),
     ]),
   );
+}
+
+/**
+ * Every PNG a built site publishes, by where it is: its PNG files, and the PNG
+ * data URLs in its pages, scripts, and style sheets.
+ */
+function publishedPngs(dist: string): [string, Buffer][] {
+  const found: [string, Buffer][] = [];
+  for (const file of files(dist)) {
+    if (file.endsWith(".png")) {
+      found.push([file, readFileSync(path.join(dist, file))]);
+    } else if (/\.(?:html|js|css)$/.test(file)) {
+      const text = readFileSync(path.join(dist, file), "utf8");
+      for (const match of text.matchAll(
+        /data:image\/png;base64,([A-Za-z0-9+/=]+)/g,
+      )) {
+        found.push([
+          `${file} data URL ${String(match.index)}`,
+          Buffer.from(match[1] ?? "", "base64"),
+        ]);
+      }
+    }
+  }
+  return found;
 }
 
 type Img = Readonly<Partial<Record<string, string>>>;
@@ -93,6 +118,7 @@ describe("a built site", () => {
       pictures.map((file) => file.replace(/\.[\w-]{8}\.png$/, ".png")),
     ).toEqual([
       "assets/Gate Two.png",
+      "assets/Ka_a _2.png",
       "assets/moon.png",
       "assets/tower.png",
       "assets/wide.png",
@@ -104,7 +130,7 @@ describe("a built site", () => {
       [],
     );
     for (const [source, spec] of Object.entries(inks)) {
-      const name = path.basename(source, ".ink.png");
+      const name = copyName(source);
       const published = files(path.join(site.dist, "assets")).filter(
         (file) => file.startsWith(`${name}.`) && file.endsWith(".png"),
       );
@@ -120,6 +146,20 @@ describe("a built site", () => {
       const text = readFileSync(path.join(site.dist, file), "latin1");
       expect(text, file).not.toContain("inKL");
       expect(text, file).not.toContain("Inkline reading");
+    }
+    // Every PNG the site publishes, as a file or written into a page, a
+    // script, or a style sheet, holds no record and no text.
+    const pngs = publishedPngs(site.dist);
+    expect(pngs.filter(([where]) => where.includes(" data URL "))).not.toEqual(
+      [],
+    );
+    for (const [where, png] of pngs) {
+      expect(
+        chunkTypes(png).filter((type) =>
+          ["inKL", "tEXt", "zTXt", "iTXt"].includes(type),
+        ),
+        where,
+      ).toEqual([]);
     }
   });
 
@@ -237,6 +277,33 @@ describe("the build stops", () => {
     expect(run.code).not.toBe(0);
     expect(run.output).toContain(
       "Inkline could not show the ink ../inks/gone.ink.png in guide/missing.md: the file does not exist",
+    );
+  });
+
+  test("for an ink in a custom container's title, which VitePress renders apart", async () => {
+    const root = prepareSite("build-title");
+    writeFileSync(
+      path.join(root, "title.md"),
+      "# Title\n\n::: tip ![tower](./inks/tower.ink.png)\n\nText.\n\n:::\n",
+    );
+    const run = await vitepressCommand("build", root);
+    expect(run.code).not.toBe(0);
+    expect(run.output).toContain(
+      "Inkline cannot show the ink ./inks/tower.ink.png in title.md: VitePress renders the text it is in apart from the page",
+    );
+  });
+
+  test("for an ink in the public directory by a relative path", async () => {
+    const root = prepareSite("build-public-relative");
+    writeInk(root, "public/tower.ink.png", inks["inks/tower.ink.png"]);
+    writeFileSync(
+      path.join(root, "guide/public.md"),
+      "# Public\n\n![tower](../public/tower.ink.png)\n",
+    );
+    const run = await vitepressCommand("build", root);
+    expect(run.code).not.toBe(0);
+    expect(run.output).toContain(
+      "Inkline cannot show the ink ../public/tower.ink.png in guide/public.md: the file is in the public directory",
     );
   });
 

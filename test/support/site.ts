@@ -1,7 +1,7 @@
 /**
  * The fixture site: a VitePress site in `test/site` that uses the plugin as a
  * site would, by its package name. A test prepares a working copy of it under
- * `test-results/`, inside the repository so that the copy finds VitePress and
+ * `test-sites/`, inside the repository so that the copy finds VitePress and
  * the plugin itself in `node_modules`, writes the synthetic inks into it, and
  * builds or serves it with VitePress's own command.
  */
@@ -10,6 +10,7 @@ import { spawn } from "node:child_process";
 import { cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { stripInk } from "../../src/png.ts";
 import { type InkSpec, makeInk } from "./inks.ts";
 
 export const repository = fileURLToPath(new URL("../..", import.meta.url));
@@ -40,7 +41,18 @@ export const inks = {
     rects: [{ x: 32, y: 48, width: 128, height: 96 }],
     translation: "moon",
   },
+  // A name with characters that URLs and scripts read specially.
+  "inks/Ka'a #2.ink.png": {
+    width: 120,
+    rects: [{ x: 8, y: 48, width: 104, height: 96 }],
+    reading: "KA'A",
+  },
 } satisfies Record<string, InkSpec>;
+
+/** The name an ink's copy is published under, as the plugin makes it. */
+export function copyName(source: string): string {
+  return path.basename(source, ".ink.png").replace(/[#?%'\\]/g, "_");
+}
 
 /** Prepares a fresh working copy of the fixture site, and returns its path. */
 export function prepareSite(name: string): string {
@@ -54,7 +66,7 @@ export function prepareSite(name: string): string {
   // A small picture that is not an ink, which Vite still inlines.
   writeFileSync(
     path.join(root, "plain.png"),
-    makeInk({ width: 8, height: 8, rects: [] }),
+    stripInk(makeInk({ width: 8, height: 8, rects: [] })).png,
   );
   return root;
 }

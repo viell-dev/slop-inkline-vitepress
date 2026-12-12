@@ -4,4 +4,6 @@ The moon
 ![moon](../inks/moon.ink.png){#moon}<span class="probe" id="moon-probe"></span>
 and the tower ![tower](../inks/tower.ink.png).
 
+An awkward name: ![ka'a](../inks/Ka'a%20%232.ink.png){#kaa}
+
 [Back](../index.md)

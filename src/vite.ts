@@ -8,6 +8,15 @@ import type { Copies } from "./copies.ts";
 type InlineLimit =
   number | ((file: string, content: Buffer) => boolean | undefined) | undefined;
 
+const gitLfsPrefix = Buffer.from("version https://git-lfs.github.com");
+
+function isGitLfsPointer(content: Buffer): boolean {
+  return (
+    content.length >= gitLfsPrefix.length &&
+    gitLfsPrefix.equals(content.subarray(0, gitLfsPrefix.length))
+  );
+}
+
 /**
  * Tells the copies where to go, and keeps them out of Vite's inlining of small
  * files. Vite would otherwise write an ink smaller than its limit, 4 KiB by
@@ -29,7 +38,11 @@ export function inklineVite(copies: Copies): Plugin {
             if (typeof limit === "function") {
               return limit(file, content);
             }
-            return limit === undefined ? undefined : content.length < limit;
+            // Vite's own rule for a number, which never inlines a Git LFS
+            // pointer left in place of a file that was not downloaded.
+            return limit === undefined
+              ? undefined
+              : content.length < limit && !isGitLfsPointer(content);
           },
         },
       };

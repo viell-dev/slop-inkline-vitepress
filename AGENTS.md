@@ -56,6 +56,10 @@ screenshots use synthetic inks only.
     component, where Vite resolves its URLs as it does the template's.
   - The files a render adds to `env.includes` are watched, and the page is
     rendered again when one changes.
+  - VitePress renders a custom container's title with `md.renderInline`, apart
+    from the page and without its path, so the core rule cannot make a copy
+    there; the image renderer refuses an ink that reaches it without one rather
+    than let VitePress publish the file as it is.
   - Vite's `build.assetsInlineLimit` may be a function, and Vite's watcher
     ignores its cache directory and any `test-results/` directory, which is why
     the test sites are in `test-sites/`.

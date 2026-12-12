@@ -17,10 +17,11 @@
  * its pixels rather than the text's.
  */
 
+import { realpathSync } from "node:fs";
 import path from "node:path";
 import type { StateCore, Token } from "markdown-it";
 import type { MarkdownEnv, MarkdownRenderer } from "vitepress";
-import { type Copies, type Copy, isInkPath } from "./copies.ts";
+import { type Copies, type Copy, isInkPath, isInside } from "./copies.ts";
 
 /** What the core rule finds for an ink's image token, for its renderer. */
 interface InkImage {
@@ -42,6 +43,10 @@ export function inklineMarkdown(md: MarkdownRenderer, copies: Copies): void {
     const token = tokens[idx];
     const ink = token === undefined ? undefined : inks.get(token);
     if (token === undefined || ink === undefined) {
+      const src = token?.attrGet("src");
+      if (src != null && inkPathname(src) !== undefined) {
+        throw apartFromPage(src, env as Partial<MarkdownEnv>);
+      }
       return image === undefined
         ? self.renderToken(tokens, idx, options)
         : image(tokens, idx, options, env, self);
@@ -115,8 +120,21 @@ function findInks(
 }
 
 /**
- * The ink an image's source names, or undefined if it names no ink file of
- * the site's, as with a picture or an image on another website.
+ * The path an image's source names if it names an ink of the site's, decoded,
+ * or undefined if it names a picture or an image on another website.
+ */
+function inkPathname(src: string): string | undefined {
+  // As VitePress's own image rule tells a local image from another site's.
+  if (/^(?:[a-z]+:|\/\/)/i.test(src)) {
+    return undefined;
+  }
+  const pathname = decode(src.replace(/[?#].*$/s, ""));
+  return isInkPath(pathname) ? pathname : undefined;
+}
+
+/**
+ * The ink file an image's source names, or undefined if it names no ink of
+ * the site's.
  *
  * @throws If it names an ink in VitePress's public directory, which the site
  *   publishes as it is, with its drawing record and text.
@@ -127,24 +145,65 @@ function inkFile(
   env: Partial<MarkdownEnv>,
   copies: Copies,
 ): string | undefined {
-  // As VitePress's own image rule tells a local image from another site's.
-  if (/^(?:[a-z]+:|\/\/)/i.test(src)) {
-    return undefined;
-  }
-  const pathname = decode(src.replace(/[?#].*$/s, ""));
-  if (!isInkPath(pathname)) {
+  const pathname = inkPathname(src);
+  if (pathname === undefined) {
     return undefined;
   }
   if (pathname.startsWith("/")) {
-    const where =
-      copies.publicDir === undefined
-        ? "the public directory"
-        : `the public directory, ${copies.publicDir}`;
-    throw new Error(
-      `Inkline cannot show the ink ${src} in ${describe(page, env)}: a path from the site's root names a file in ${where}, which VitePress publishes as it is, with the ink's drawing and text. Keep the ink outside the public directory and link it with a relative path, such as ./inks/name.ink.png.`,
+    throw inPublicDir(
+      src,
+      page,
+      env,
+      copies,
+      "a path from the site's root names a file in",
     );
   }
-  return path.resolve(path.dirname(page), pathname);
+  const file = path.resolve(path.dirname(page), pathname);
+  if (
+    copies.publicDir !== undefined &&
+    isInside(realPath(copies.publicDir), realPath(file))
+  ) {
+    throw inPublicDir(src, page, env, copies, "the file is in");
+  }
+  return file;
+}
+
+function inPublicDir(
+  src: string,
+  page: string,
+  env: Partial<MarkdownEnv>,
+  copies: Copies,
+  what: string,
+): Error {
+  const where =
+    copies.publicDir === undefined
+      ? "the public directory"
+      : `the public directory, ${copies.publicDir}`;
+  return new Error(
+    `Inkline cannot show the ink ${src} in ${describe(page, env)}: ${what} ${where}, which VitePress publishes as it is, with the ink's drawing and text. Keep the ink outside the public directory and link it with a relative path, such as ./inks/name.ink.png.`,
+  );
+}
+
+/**
+ * The error for an ink in text that VitePress renders apart from its page, as
+ * it does a custom container's title, with no page for the core rule to make
+ * the ink's copy and mask for. Rendered as VitePress renders other images, it
+ * would publish the ink file as it is.
+ */
+function apartFromPage(src: string, env: Partial<MarkdownEnv>): Error {
+  const where = env.relativePath === undefined ? "" : ` in ${env.relativePath}`;
+  return new Error(
+    `Inkline cannot show the ink ${src}${where}: VitePress renders the text it is in apart from the page, as it does a custom container's title, where Inkline cannot make the ink's copy. Move the ink into the page's text.`,
+  );
+}
+
+/** A path with its links resolved, if it exists. */
+function realPath(file: string): string {
+  try {
+    return realpathSync(file);
+  } catch {
+    return path.resolve(file);
+  }
 }
 
 /** A copy's path relative to a page, as Vue and Vite resolve imports. */

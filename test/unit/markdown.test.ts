@@ -35,6 +35,7 @@ beforeAll(() => {
   writeFileSync(path.join(root, "inks", "Gate Two.INK.PNG"), tower);
   writeFileSync(path.join(root, "inks", "C# 50%.ink.png"), tower);
   writeFileSync(path.join(root, "inks", ".ink.png"), tower);
+  writeFileSync(path.join(root, "inks", "It's.ink.png"), tower);
   writeFileSync(path.join(root, "inks", "broken.ink.png"), "not a PNG");
   writeFileSync(
     path.join(root, "inks", "plain.png"),
@@ -123,10 +124,11 @@ describe("an image of an ink", () => {
 
   test("publishes a name that reads as a path, not as a URL", async () => {
     const { html } = await render(
-      "![c](./inks/C%23%2050%25.ink.png) ![none](./inks/.ink.png)",
+      "![c](./inks/C%23%2050%25.ink.png) ![none](./inks/.ink.png) ![it](./inks/It's.ink.png)",
     );
     expect(html).toMatch(/src="[^"]*\/C_ 50_\.png"/);
     expect(html).toMatch(/src="[^"]*\/ink\.png"/);
+    expect(html).toMatch(/src="[^"]*\/It_s\.png"/);
   });
 
   test("keeps attributes given with VitePress's attribute syntax", async () => {
@@ -165,7 +167,31 @@ describe("an image of an ink", () => {
 
   test("refuses an ink linked from the site's root", async () => {
     await expect(render("![tower](/inks/tower.ink.png)")).rejects.toThrow(
-      /publishes as it is.*relative path/,
+      /a path from the site's root names a file in the public directory.*publishes as it is.*relative path/,
     );
+  });
+
+  test("refuses an ink in the public directory by a relative path", async () => {
+    await expect(render("![tower](./public/tower.ink.png)")).rejects.toThrow(
+      "Inkline cannot show the ink ./public/tower.ink.png in index.md: the file is in the public directory",
+    );
+    await expect(
+      render("![tower](../public/inks/tower.ink.png)", "guide/page.md"),
+    ).rejects.toThrow(
+      /in guide\/page\.md: the file is in the public directory/,
+    );
+  });
+
+  test("refuses an ink in a custom container's title, which VitePress renders apart", async () => {
+    await expect(
+      render("::: tip ![tower](./inks/tower.ink.png)\n\nText.\n\n:::"),
+    ).rejects.toThrow(
+      "Inkline cannot show the ink ./inks/tower.ink.png in index.md: VitePress renders the text it is in apart from the page",
+    );
+    const { html } = await render(
+      "::: tip ![plain](./inks/plain.png)\n\n![tower](./inks/tower.ink.png)\n\n:::",
+    );
+    expect(html).toMatch(/custom-block-title"><img src="\.\/inks\/plain\.png"/);
+    expect(html).toMatch(/class="inkline-symbol /);
   });
 });

@@ -15,6 +15,6 @@ Changes that a site's author would notice, newest first. Versions follow
   picture, as `assets/<name>.<hash>.png`, and never writes one into a page as a
   data URL. The site's own files are left as they are.
 - The build stops, naming the page and the image, for a missing ink, a file that
-  is not a PNG, and an ink linked from the site's root, which VitePress would
-  publish as it is.
+  is not a PNG, an ink in VitePress's public directory, which VitePress would
+  publish as it is, and an ink in a custom container's title.
 - The development server shows an ink again when its file changes.

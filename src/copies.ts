@@ -37,6 +37,17 @@ export interface Copy {
 
 const inkExtension = /\.ink\.png$/i;
 
+/** Whether a file is inside a directory, at any depth. */
+export function isInside(directory: string, file: string): boolean {
+  const relative = path.relative(directory, file);
+  return (
+    relative !== "" &&
+    relative !== ".." &&
+    !relative.startsWith(`..${path.sep}`) &&
+    !path.isAbsolute(relative)
+  );
+}
+
 /** Whether a path names an ink, by Inkline's rule: it ends `.ink.png`. */
 export function isInkPath(file: string): boolean {
   return inkExtension.test(file);
@@ -64,14 +75,9 @@ export class Copies {
 
   /** Whether a file is one of the copies, as Vite names it. */
   isCopy(file: string): boolean {
-    if (this.#directory === undefined) {
-      return false;
-    }
-    const relative = path.relative(this.#directory, path.resolve(file));
     return (
-      relative !== "" &&
-      !relative.startsWith("..") &&
-      !path.isAbsolute(relative)
+      this.#directory !== undefined &&
+      isInside(this.#directory, path.resolve(file))
     );
   }
 
@@ -105,13 +111,14 @@ export class Copies {
 /**
  * The name a copy is published under: the ink's, without `.ink`. Vue and Vite
  * read a page's links to files as URLs, where `#` starts a fragment, `?` a
- * query, and `%` an escape, so those become `_`.
+ * query, and `%` an escape, and Vue writes each into a script as a string in
+ * single quotes, where `'` ends it and `\` escapes, so those become `_`.
  */
 function copyName(ink: string): string {
   const name = path
     .basename(ink)
     .replace(inkExtension, "")
-    .replace(/[#?%]/g, "_");
+    .replace(/[#?%'\\]/g, "_");
   return name === "" ? "ink" : name;
 }
 

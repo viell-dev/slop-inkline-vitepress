@@ -51,9 +51,8 @@ The plugin needs VitePress 2, from `2.0.0-alpha.21`, and Node.js 22.12 or later.
    The tower ![tower](./inks/tower.ink.png) stands beside the gate.
    ```
 
-The image's alternative text is what a screen reader says for the ink, and what
-a browser shows if the file cannot load, so give each ink its name or reading
-there.
+The image's alternative text is what a screen reader says for the ink, so give
+each ink its name or reading there.
 
 An ink is as tall as a line of text and sits on the text's baseline, in the
 text's colour, in either colour mode. It grows and shrinks with the font around
@@ -75,10 +74,14 @@ whatever its size, so the browser loads it once for every page that uses it.
 
 ## Limits
 
-- A path from the site's root, such as `/tower.ink.png`, names a file in
-  VitePress's `public` directory, which VitePress publishes as it is, record and
-  all. The build stops at such an image; keep inks outside `public` and link
-  them with relative paths.
+- VitePress publishes the files in its `public` directory as they are, record
+  and all. The build stops at an image of an ink there, whether its path starts
+  from the site's root, as in `/tower.ink.png`, or is relative; keep inks
+  outside `public` and link them with relative paths.
+- The build stops at an ink in a custom container's title, as in
+  `::: tip ![tower](./inks/tower.ink.png)`: VitePress renders the title apart
+  from the page, where the plugin cannot make the ink's copy. Inks in the
+  container's text show as anywhere else.
 - An image on another website is left as VitePress shows any image.
 - A missing ink, or a file that is not a PNG, stops the build with the page and
   the image's path.
