@@ -51,6 +51,7 @@ jobs:
     outputs:
       package: ${{ steps.version.outputs.package }}
       dist-tag: ${{ steps.version.outputs.dist-tag }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
       tarball: ${{ steps.pack.outputs.tarball }}
       sha256: ${{ steps.pack.outputs.sha256 }}
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
@@ -93,6 +94,7 @@ jobs:
           fi
           version=$(node --print 'require("./package.json").version')
           echo "dist-tag=$(node scripts/release.ts dist-tag "$version")" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$(node scripts/release.ts prerelease "$version")" >> "$GITHUB_OUTPUT"
           echo "package=$(node --print 'require("./package.json").name')" >> "$GITHUB_OUTPUT"
           cat release/release-notes.md
       - name: Pack the package and record its checksum
@@ -194,7 +196,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       VERSION: ${{ inputs.version }}
-      DIST_TAG: ${{ needs.prepare.outputs.dist-tag }}
+      PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
       TARBALL: ${{ needs.prepare.outputs.tarball }}
       SHA256: ${{ needs.prepare.outputs.sha256 }}
     steps:
@@ -234,7 +236,7 @@ jobs:
             gh release delete "$VERSION" --yes
           fi
           prerelease=()
-          if [ "$DIST_TAG" != "latest" ]; then
+          if [ "$PRERELEASE" = true ]; then
             prerelease=(--prerelease)
           fi
           gh release create "$VERSION" --draft "${prerelease[@]}" \
@@ -313,6 +315,7 @@ jobs:
       PACKAGE: ${{ needs.prepare.outputs.package }}
       VERSION: ${{ inputs.version }}
       DIST_TAG: ${{ needs.prepare.outputs.dist-tag }}
+      PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
       TARBALL: ${{ needs.prepare.outputs.tarball }}
       SHA256: ${{ needs.prepare.outputs.sha256 }}
       NPM: ${{ needs.npm.result }}
@@ -324,7 +327,7 @@ jobs:
         run: |
           test "$(gh release view "$VERSION" --json tagName,isDraft,isPrerelease \
             --jq '"\(.tagName) \(.isDraft) \(.isPrerelease)"')" \
-            = "$VERSION false $([ "$DIST_TAG" = latest ] && echo false || echo true)"
+            = "$VERSION false $PRERELEASE"
           test "$(gh api "repos/$GH_REPO/git/ref/tags/$VERSION" --jq .object.sha)" = "$GITHUB_SHA"
           gh release download "$VERSION" --dir published
           cd published

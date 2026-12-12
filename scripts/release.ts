@@ -2,9 +2,10 @@
  * The checks and notes of a release, for the Release workflow and for an agent
  * preparing one. RELEASING.md describes the process.
  *
- *     node scripts/release.ts check <version>     the version can be released
- *     node scripts/release.ts notes <version>     its section of the changelog
- *     node scripts/release.ts dist-tag <version>  its dist-tag on npm
+ *     node scripts/release.ts check <version>       the version can be released
+ *     node scripts/release.ts notes <version>       its section of the changelog
+ *     node scripts/release.ts dist-tag <version>    its dist-tag on npm
+ *     node scripts/release.ts prerelease <version>  true for a prerelease
  *
  * `notes Unreleased` prints the changes not yet released.
  */
@@ -22,15 +23,37 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const versionPattern =
   /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-(alpha|beta|rc)\.[1-9]\d*)?$/;
 
-/** The npm dist-tag of a version: its stage, or `latest` for a stable one. */
-export function distTag(version: string): string {
+/** A version's stage, as `alpha`, or undefined for a stable version. */
+export function stage(version: string): string | undefined {
   const match = versionPattern.exec(version);
   if (match === null) {
     throw new Error(
       `${version} is not a version this project releases: x.y.z, or x.y.z-alpha.N, -beta.N, or -rc.N.`,
     );
   }
-  return match[1] ?? "latest";
+  return match[1];
+}
+
+/**
+ * The npm dist-tag a version is published under. `latest` is the newest
+ * version until the first stable one, so every version before it takes
+ * `latest`. From then on, `latest` is the newest stable version, and a
+ * prerelease takes its stage. The changelog has a section for each release.
+ */
+export function distTag(version: string, changelog: string): string {
+  const own = stage(version);
+  return own === undefined || !hasStableRelease(changelog) ? "latest" : own;
+}
+
+function hasStableRelease(changelog: string): boolean {
+  return sections(changelog).some(({ title }) => {
+    const version = /^(\S+) - /.exec(title)?.[1];
+    return (
+      version !== undefined &&
+      versionPattern.test(version) &&
+      stage(version) === undefined
+    );
+  });
 }
 
 /** A section of the changelog: its heading's text, and what follows it. */
@@ -93,7 +116,7 @@ export function problems(
 ): string[] {
   const found: string[] = [];
   try {
-    distTag(version);
+    stage(version);
   } catch (error) {
     found.push(error instanceof Error ? error.message : String(error));
   }
@@ -131,7 +154,7 @@ function read(file: string): string {
 function main(command: string | undefined, argument: string | undefined) {
   if (argument === undefined) {
     throw new Error(
-      "Usage: node scripts/release.ts check|notes|dist-tag <version>.",
+      "Usage: node scripts/release.ts check|notes|dist-tag|prerelease <version>.",
     );
   }
   switch (command) {
@@ -157,7 +180,10 @@ function main(command: string | undefined, argument: string | undefined) {
       return;
     }
     case "dist-tag":
-      console.log(distTag(argument));
+      console.log(distTag(argument, read("CHANGELOG.md")));
+      return;
+    case "prerelease":
+      console.log(String(stage(argument) !== undefined));
       return;
     default:
       throw new Error(`Unknown command ${String(command)}.`);

@@ -1,7 +1,7 @@
 /** The release script's checks, on made-up changelogs. */
 
 import { describe, expect, test } from "vitest";
-import { distTag, notes, problems } from "../../scripts/release.ts";
+import { distTag, notes, problems, stage } from "../../scripts/release.ts";
 
 const changelog = `# Changelog
 
@@ -24,12 +24,33 @@ The first alpha.
 
 describe("a version", () => {
   test.each([
-    ["1.2.3", "latest"],
+    ["1.2.3", undefined],
     ["0.1.0-alpha.1", "alpha"],
     ["0.1.0-beta.12", "beta"],
     ["1.0.0-rc.2", "rc"],
-  ])("%s is tagged %s on npm", (version, tag) => {
-    expect(distTag(version)).toBe(tag);
+  ])("%s has the stage %s", (version, expected) => {
+    expect(stage(version)).toBe(expected);
+  });
+
+  test.each(["0.1.0-alpha.3", "0.1.0-beta.1", "1.0.0-rc.2", "1.0.0"])(
+    "%s is tagged latest on npm before the first stable release",
+    (version) => {
+      expect(distTag(version, changelog)).toBe("latest");
+    },
+  );
+
+  test.each([
+    ["1.1.0-alpha.1", "alpha"],
+    ["1.1.0-beta.12", "beta"],
+    ["2.0.0-rc.2", "rc"],
+    ["1.0.1", "latest"],
+  ])("%s is tagged %s on npm after it", (version, tag) => {
+    // A stable release's section, among prereleases' and an unlisted heading.
+    const released = changelog.replace(
+      "## Unreleased\n",
+      "## Unreleased\n\n## 1.0.0 - 2027-01-10\n\nStable.\n\n## Not a version - x\n",
+    );
+    expect(distTag(version, released)).toBe(tag);
   });
 
   test.each([
@@ -41,7 +62,8 @@ describe("a version", () => {
     "1.2.3-dev.1",
     "1.2.3+build",
   ])("%s is not one this project releases", (version) => {
-    expect(() => distTag(version)).toThrow(/is not a version/);
+    expect(() => stage(version)).toThrow(/is not a version/);
+    expect(() => distTag(version, changelog)).toThrow(/is not a version/);
   });
 });
 

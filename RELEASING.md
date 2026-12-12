@@ -26,11 +26,16 @@ The number after the stage counts the builds of that version. Each new version
 is higher than every published one. Later versions have prereleases on the same
 terms, measured against what that version is to hold.
 
-On npm, a prerelease is published under its stage as its dist-tag, as in
-`npm install --save-dev vitepress-plugin-inkline-obsidian@alpha`, and a stable
-version under `latest`. While no stable version exists, npm may point `latest`
-at a prerelease; `npm dist-tag ls vitepress-plugin-inkline-obsidian` shows where
-each tag points. A stable version takes `latest` when it is published.
+On npm, `latest` is the newest version until the first stable release: until
+then, every version, prereleases included, is published under `latest`, and
+`npm install --save-dev vitepress-plugin-inkline-obsidian` installs the newest.
+From the first stable release on, a stable version is published under `latest`
+and a prerelease under its stage as its dist-tag, as in
+`npm install --save-dev vitepress-plugin-inkline-obsidian@beta`, so that
+`latest` stays on the newest stable version.
+`node scripts/release.ts dist-tag <version>` gives a version's dist-tag from the
+changelog's releases, and `npm dist-tag ls vitepress-plugin-inkline-obsidian`
+shows where each tag points.
 
 Leaving alpha needs a stable release goal agreed with the owner: what the first
 stable release supports, what stays out of it, and the conditions for beta, rc,
@@ -128,49 +133,24 @@ so the repository stores no npm token. The `npm` environment allows the `main`
 branch only. The npm job runs once the repository variable
 `NPM_TRUSTED_PUBLISHING` is `true`.
 
-npm can trust a workflow only for a package that already exists, so the owner,
-who holds the npm account, publishes the first version, an alpha, by hand, from
-the tarball the workflow attached to its GitHub release:
+The trusted publisher is set up in the package's settings on npmjs.com: GitHub
+Actions, user `viell-dev`, repository `slop-inkline-vitepress`, workflow file
+`release.yml`, environment `npm`. Its allowed actions include `npm publish`,
+since the workflow publishes directly; npm allows only `npm stage publish`
+unless told otherwise. Publishing access requires two-factor authentication and
+disallows tokens. The trusted publisher does not have npm's separate **Allow npm
+dist-tag** permission, which managing dist-tags by trusted publishing needs,
+with npm 11.21.0 or later. So the workflow sets no tag but the one it publishes
+under, and each version is published under the one dist-tag it should have.
 
-```sh
-gh release download <version> --repo viell-dev/slop-inkline-vitepress --dir release
-cd release
-sha256sum --check SHA256SUMS
-gh attestation verify vitepress-plugin-inkline-obsidian-<version>.tgz \
-  --repo viell-dev/slop-inkline-vitepress \
-  --signer-workflow viell-dev/slop-inkline-vitepress/.github/workflows/release.yml
-npm publish ./vitepress-plugin-inkline-obsidian-<version>.tgz --tag alpha --access public
-```
+npm can trust a workflow only for a package that already exists, so the owner
+published the first version, `0.1.0-alpha.1`, by hand from the tarball the
+workflow attached to its GitHub release. That version has no npm provenance
+statement; the GitHub release's attestation covers the same bytes.
 
-npm asks for the account's second factor. That version has no npm provenance
-statement; the GitHub release's attestation covers the same bytes. An agent then
-runs the release run's **verify publication** job again, which now compares the
-package on npm with the build and its `alpha` tag. The release is complete when
-that job's log says `npm has <version> with this build, tagged alpha.` If it
-says instead that npm does not have the version, which can happen for a few
-minutes after publishing, run it again later:
-
-```sh
-gh run view <run-id> --json jobs --jq '.jobs[] | {name, databaseId}'
-gh run rerun <run-id> --job <databaseId of verify publication>
-```
-
-Trusted publishing is then set up for the next release. A new trusted publisher
-expires unless it makes its first successful publish within two days, so set it
-up when that release is ready:
-
-1. The owner adds a trusted publisher in the package's settings on npmjs.com:
-   GitHub Actions, user `viell-dev`, repository `slop-inkline-vitepress`,
-   workflow file `release.yml`, environment `npm`. Under allowed actions, the
-   owner allows `npm publish`, since the workflow publishes directly; npm allows
-   only `npm stage publish` unless told otherwise. Managing dist-tags is not
-   needed. In the same settings, the owner sets publishing access to require
-   two-factor authentication and disallow tokens.
-2. An agent sets the repository variable `NPM_TRUSTED_PUBLISHING` to `true`, and
-   publishes the release within the two days.
-
-An expired trusted publisher can be neither used nor edited: the owner deletes
-it and adds it again.
+A new trusted publisher expires unless it makes its first successful publish
+within two days. An expired trusted publisher can be neither used nor edited:
+the owner deletes it and adds it again.
 
 ## Recovery
 
