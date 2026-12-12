@@ -60,8 +60,8 @@ The tests use synthetic inks only, written as Inkline writes them by
 [test/support/inks.ts](test/support/inks.ts): filled rectangles, so that a test
 knows where the ink is without decoding the picture.
 
-- `test/unit/` checks the copies' chunks and the Markdown rules, in VitePress's
-  own Markdown renderer.
+- `test/unit/` checks the copies' chunks, the release's checks, and the Markdown
+  rules, in VitePress's own Markdown renderer.
 - `test/build/` builds the test site in `test/site/` with `vitepress build`, by
   the package's name as a site would, and checks what it publishes. A working
   copy of the site goes in `test-sites/`.
@@ -81,3 +81,6 @@ template. Every change comes with tests at the layer that shows it working, and
 a line in [CHANGELOG.md](CHANGELOG.md) under `Unreleased` when a site's author
 would notice it. Update the README, [SCOPE.md](SCOPE.md), and the other
 documents a change affects in the same pull request.
+
+[RELEASING.md](RELEASING.md) describes how versions are numbered, prepared, and
+published.
