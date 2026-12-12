@@ -75,8 +75,9 @@ function findInks(
   inks: WeakMap<Token, InkImage>,
 ): void {
   const env = state.env as Partial<MarkdownEnv>;
-  // VitePress renders every page with its path. A renderer without one, as a
-  // plugin of another kind might use, gets the images as they are.
+  // VitePress renders every page with its path, and a custom container's
+  // title without one. Without a page, this rule prepares no ink, and the
+  // image renderer refuses a local one.
   const page = env.realPath ?? env.path;
   if (page === undefined) {
     return;
@@ -159,9 +160,13 @@ function inkFile(
     );
   }
   const file = path.resolve(path.dirname(page), pathname);
+  // Vite copies the public directory following its links, so a file is
+  // published whole whether its path runs through the directory or a link
+  // leads into it.
   if (
     copies.publicDir !== undefined &&
-    isInside(realPath(copies.publicDir), realPath(file))
+    (isInside(copies.publicDir, file) ||
+      isInside(realPath(copies.publicDir), realPath(file)))
   ) {
     throw inPublicDir(src, page, env, copies, "the file is in");
   }

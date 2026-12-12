@@ -9,6 +9,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -40,6 +41,20 @@ beforeAll(() => {
   writeFileSync(
     path.join(root, "inks", "plain.png"),
     makeInk({ width: 8, rects: [] }),
+  );
+  mkdirSync(path.join(root, "public"));
+  writeFileSync(path.join(root, "public", "tower.ink.png"), tower);
+  // A link in the public directory to a folder outside it, whose files Vite
+  // publishes as the public directory's, and a link outside it into it.
+  symlinkSync(
+    path.join(root, "inks"),
+    path.join(root, "public", "shared"),
+    "junction",
+  );
+  symlinkSync(
+    path.join(root, "public"),
+    path.join(root, "published"),
+    "junction",
   );
   copies = new Copies();
   copies.configure(path.join(root, "cache"), path.join(root, "public"));
@@ -179,6 +194,17 @@ describe("an image of an ink", () => {
       render("![tower](../public/inks/tower.ink.png)", "guide/page.md"),
     ).rejects.toThrow(
       /in guide\/page\.md: the file is in the public directory/,
+    );
+  });
+
+  test("refuses an ink reached through a link into or out of the public directory", async () => {
+    await expect(
+      render("![tower](./public/shared/tower.ink.png)"),
+    ).rejects.toThrow(
+      "Inkline cannot show the ink ./public/shared/tower.ink.png in index.md: the file is in the public directory",
+    );
+    await expect(render("![tower](./published/tower.ink.png)")).rejects.toThrow(
+      "Inkline cannot show the ink ./published/tower.ink.png in index.md: the file is in the public directory",
     );
   });
 

@@ -112,13 +112,14 @@ export class Copies {
  * The name a copy is published under: the ink's, without `.ink`. Vue and Vite
  * read a page's links to files as URLs, where `#` starts a fragment, `?` a
  * query, and `%` an escape, and Vue writes each into a script as a string in
- * single quotes, where `'` ends it and `\` escapes, so those become `_`.
+ * single quotes, where `'` or a line break ends it and `\` escapes, so those
+ * become `_`.
  */
 function copyName(ink: string): string {
   const name = path
     .basename(ink)
     .replace(inkExtension, "")
-    .replace(/[#?%'\\]/g, "_");
+    .replace(/[#?%'\\\r\n]/g, "_");
   return name === "" ? "ink" : name;
 }
 
