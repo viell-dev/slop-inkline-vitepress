@@ -8,8 +8,8 @@ Changes that a site's author would notice, newest first. Versions follow
 ### Changed
 
 - npm's `latest` tag is the newest version until the first stable release, so
-  `npm install --save-dev vitepress-plugin-inkline-obsidian` installs and
-  updates the plugin without `@alpha`.
+  `npm install --save-dev vitepress-plugin-inkline-obsidian` installs the plugin
+  without `@alpha`, and the same command with `@latest` updates it.
 
 ## 0.1.0-alpha.2 - 2026-12-12
 

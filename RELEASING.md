@@ -138,9 +138,10 @@ Actions, user `viell-dev`, repository `slop-inkline-vitepress`, workflow file
 `release.yml`, environment `npm`. Its allowed actions include `npm publish`,
 since the workflow publishes directly; npm allows only `npm stage publish`
 unless told otherwise. Publishing access requires two-factor authentication and
-disallows tokens. A trusted publisher can publish only: it cannot move a
-dist-tag, which is why each version is published under the one dist-tag it
-should have.
+disallows tokens. The trusted publisher does not have npm's separate **Allow npm
+dist-tag** permission, which managing dist-tags by trusted publishing needs,
+with npm 11.21.0 or later. So the workflow sets no tag but the one it publishes
+under, and each version is published under the one dist-tag it should have.
 
 npm can trust a workflow only for a package that already exists, so the owner
 published the first version, `0.1.0-alpha.1`, by hand from the tarball the

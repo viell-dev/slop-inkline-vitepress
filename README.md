@@ -114,8 +114,10 @@ export default withInkline(defineConfig({ title: "My site" }), {
 
 ## Update and remove
 
-Run the install command again for the latest version. Each release's changes are
-in
+Update to the latest version with
+`npm install --save-dev vitepress-plugin-inkline-obsidian@latest`; without
+`@latest`, npm keeps to the version range already in `package.json`. Each
+release's changes are in
 [CHANGELOG.md](https://github.com/viell-dev/slop-inkline-vitepress/blob/main/CHANGELOG.md).
 
 To remove the plugin, write any shorthand out as images first, as in
