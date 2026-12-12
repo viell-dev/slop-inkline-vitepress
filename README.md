@@ -118,7 +118,11 @@ VitePress's cache directory, `.vitepress/cache/`.
 Anything else that names an ink file stops the build, since Vite would publish
 the file as it is: an HTML image in a page, as in
 `<img src="./inks/tower.ink.png">`, a Vue component, a script, or a style
-sheet's `url()`. To set an ink's size, give its image a class, as above.
+sheet's `url()`. To set an ink's size, give its image a class, as above. The
+build also checks what it is about to publish, and stops where a file, or a
+picture written into a page, script, or style sheet, holds an ink's record: an
+ink renamed without `.ink.png`, for instance, or one a style sheet writes into
+itself with `?inline`.
 
 Each copy is published as a file of its own rather than written into the page,
 whatever its size, so the browser loads it once for every page that uses it.
@@ -138,6 +142,9 @@ whatever its size, so the browser loads it once for every page that uses it.
   the image's path.
 - The search box and the page's outline show a heading's text without its inks,
   as they do for any image.
+- The checks that keep ink files out of a site run in the build. The development
+  server serves the site's files as they are, so a style sheet that names an ink
+  file shows it there; the build then stops.
 
 ## Contributing
 

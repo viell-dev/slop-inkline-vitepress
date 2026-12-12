@@ -276,6 +276,28 @@ describe("a site built", () => {
       .join("\n");
     expect(css).toContain(`{--inkline-mask:url(${tower?.src ?? ""})}`);
   });
+
+  test("with an ink whose copy is named as an ink publishes the copy", async () => {
+    const root = prepareSite("build-double-extension");
+    // A picture of its own, as Vite publishes identical files once.
+    writeInk(root, "inks/x.ink.ink.png", {
+      width: 48,
+      rects: [{ x: 8, y: 48, width: 32, height: 96 }],
+      reading: "X",
+    });
+    writeFileSync(
+      path.join(root, "double.md"),
+      "# Double\n\n![x](./inks/x.ink.ink.png)\n",
+    );
+    const run = await vitepressCommand("build", root);
+    expect(run.code, run.output).toBe(0);
+    const dist = path.join(root, ".vitepress/dist");
+    const double = readFileSync(path.join(dist, "double.html"), "utf8");
+    const x = images(double).find((img) => img.alt === "x");
+    expect(x?.src).toMatch(/^\/assets\/x\.ink\.[\w-]{8}\.png$/);
+    const copy = readFileSync(path.join(dist, x?.src ?? ""));
+    expect(chunkTypes(copy)).toEqual(["IHDR", "IDAT", "IEND"]);
+  });
 });
 
 describe("the build stops", () => {
@@ -327,7 +349,7 @@ describe("the build stops", () => {
     const run = await vitepressCommand("build", root);
     expect(run.code).not.toBe(0);
     expect(run.output).toContain(
-      "Inkline cannot let VitePress publish the ink inks/tower.ink.png: a page's HTML, a Vue component, a script, or a style sheet names the ink file itself",
+      "Inkline cannot let VitePress publish the ink inks/tower.ink.png: something other than a Markdown image or the shorthand names the ink file",
     );
   });
 
@@ -340,7 +362,46 @@ describe("the build stops", () => {
     const run = await vitepressCommand("build", root);
     expect(run.code).not.toBe(0);
     expect(run.output).toContain(
-      "Inkline cannot let VitePress publish the ink inks/tower.ink.png: a page's HTML, a Vue component, a script, or a style sheet names the ink file itself",
+      "Inkline cannot let VitePress publish the ink inks/tower.ink.png: something other than a Markdown image or the shorthand names the ink file",
+    );
+  });
+
+  test("for an ink file a style sheet names with ?no-inline", async () => {
+    const root = prepareSite("build-css-no-inline");
+    writeFileSync(
+      path.join(root, "css.md"),
+      "# CSS\n\n<style>\n.tower { background: url(./inks/tower.ink.png?no-inline); }\n</style>\n",
+    );
+    const run = await vitepressCommand("build", root);
+    expect(run.code).not.toBe(0);
+    expect(run.output).toContain(
+      "Inkline cannot let VitePress publish the ink inks/tower.ink.png: something other than a Markdown image or the shorthand names the ink file",
+    );
+  });
+
+  test("for an ink a style sheet writes into itself with ?inline", async () => {
+    const root = prepareSite("build-css-inline");
+    writeFileSync(
+      path.join(root, "css.md"),
+      "# CSS\n\n<style>\n.tower { background: url(./inks/tower.ink.png?inline); }\n</style>\n",
+    );
+    const run = await vitepressCommand("build", root);
+    expect(run.code).not.toBe(0);
+    expect(run.output).toMatch(
+      /Inkline cannot let VitePress publish assets\/\S+\.(?:css|js): it holds an ink with its drawing and text/,
+    );
+  });
+
+  test("for an ink file a script imports as text", async () => {
+    const root = prepareSite("build-raw");
+    writeFileSync(
+      path.join(root, "raw.md"),
+      '# Raw\n\n<script setup>\nimport tower from "./inks/tower.ink.png?raw";\n</script>\n\n{{ tower.length }}\n',
+    );
+    const run = await vitepressCommand("build", root);
+    expect(run.code).not.toBe(0);
+    expect(run.output).toContain(
+      "Inkline cannot let VitePress publish the ink inks/tower.ink.png: something other than a Markdown image or the shorthand names the ink file",
     );
   });
 

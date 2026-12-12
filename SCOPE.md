@@ -46,8 +46,9 @@ each symbol is, how it reads, and what it means, written beside it.
   picture, and leaves the site's source files as they are. A copy is a picture
   rather than an ink, and is published as one, so `tower.ink.png` is published
   as `tower.<hash>.png`. The build stops where anything but a Markdown image or
-  the shorthand names an ink file, rather than publish it. What a reader needs
-  to know about an ink is written in the page.
+  the shorthand names an ink file, or where anything it would publish holds an
+  ink's record, rather than publish it. What a reader needs to know about an ink
+  is written in the page.
 - **A shorthand, off unless a site turns it on.** For text with many inks,
   `;;tower` can stand for `![tower](./inks/tower.ink.png)`, with the trigger and
   the folder the site's to choose. It becomes the standard image as the page is

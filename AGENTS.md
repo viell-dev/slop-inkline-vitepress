@@ -66,9 +66,13 @@ screenshots use synthetic inks only.
     than let VitePress publish the file as it is.
   - Vite imports a file that a page's HTML, a Vue component, or a script names
     as a module, which the Vite plugin's `transform` hook sees, and publishes a
-    file that a style sheet's `url()` names apart from the modules. Vite asks
-    `build.assetsInlineLimit` about every file it publishes, so the plugin's
-    rule there stops the build at an ink file, as `transform` does.
+    file that a style sheet's `url()` names apart from the modules; queries such
+    as `?raw`, `?inline`, and `?no-inline` change what it publishes. Every
+    published file and chunk reaches `generateBundle`, where an asset's
+    `originalFileNames` name its source files relative to Vite's root, so the
+    plugin's check of the finished bundle is what keeps inks out of a site.
+    `transform` stops at `?raw`, whose text that check cannot recognise, and the
+    inlining rule never inlines an ink file, so that the check can name it.
   - The shorthand's rule runs straight after markdown-it's `inline` rule, before
     VitePress's attribute rule, which comes before `linkify`, and before
     `text_join`, which VitePress replaces and which joins escaped characters
