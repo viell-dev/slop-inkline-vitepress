@@ -1,0 +1,13 @@
+# Dependencies and caches
+node_modules/
+.npm-cache/
+
+# Build and test output
+/dist/
+/test-results/
+/coverage/
+*.tgz
+
+# Local tooling
+.env
+.vscode/settings.json

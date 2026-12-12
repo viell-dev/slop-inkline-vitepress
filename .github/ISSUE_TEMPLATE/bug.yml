@@ -1,0 +1,49 @@
+name: Bug report
+description: Report an ink that shows or builds wrongly, a crash, or another defect
+labels: ["Type: Bug"]
+body:
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+      description: >-
+        What went wrong, in your own words. A sentence is enough. Leave private
+        pages and drawings out.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: >-
+        Optional. The Markdown and configuration that show it, from a new
+        VitePress site if you can, and whether it happens in `vitepress dev`,
+        `vitepress build`, or both.
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+      description: Optional. What you expected to happen instead.
+  - type: textarea
+    id: environment
+    attributes:
+      label: Versions
+      description: >-
+        Optional. The plugin, VitePress, and Node.js versions, the operating
+        system, and the browser the page was viewed in.
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Messages and files
+      description: >-
+        Optional. Any error from the build or the browser's console, a
+        screenshot, or a `.ink.png` file that shows the problem, if it holds
+        nothing private.
+  - type: checkboxes
+    id: conduct
+    attributes:
+      label: Code of conduct
+      options:
+        - label: I follow the project's [code of
+            conduct](https://github.com/viell-dev/slop-inkline-vitepress/blob/main/CODE_OF_CONDUCT.md).
+          required: true
