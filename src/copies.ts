@@ -54,6 +54,35 @@ export function isInkPath(file: string): boolean {
 }
 
 /**
+ * A file's path relative to a page, as Vue and Vite resolve the files a page
+ * links to: it starts `./` or `../`.
+ */
+export function relativeUrl(page: string, file: string): string {
+  const relative = path
+    .relative(path.dirname(page), file)
+    .split(path.sep)
+    .join("/");
+  return relative.startsWith("../") ? relative : `./${relative}`;
+}
+
+/** The error for a site whose configuration lacks the Vite plugin. */
+export function notInstalled(): Error {
+  return new Error(
+    "Inkline's Vite plugin is not installed. Wrap the site's configuration in withInkline().",
+  );
+}
+
+/** The directories of the site that the Vite plugin reads from its build. */
+export interface SiteDirectories {
+  /** Vite's cache directory, where the copies go. */
+  readonly cacheDir: string;
+  /** VitePress's public directory, if the site has one. */
+  readonly publicDir?: string | undefined;
+  /** VitePress's source directory, if the build is VitePress's. */
+  readonly sourceDir?: string | undefined;
+}
+
+/**
  * Where the copies go, and what the build needs to know about them. The Vite
  * plugin sets the directories once Vite has resolved its configuration, before
  * any page is rendered.
@@ -61,16 +90,23 @@ export function isInkPath(file: string): boolean {
 export class Copies {
   #directory: string | undefined;
   #publicDir: string | undefined;
+  #sourceDir: string | undefined;
 
   /** Sets the directories from Vite's resolved configuration. */
-  configure(cacheDir: string, publicDir: string | undefined): void {
-    this.#directory = path.join(cacheDir, "inkline");
-    this.#publicDir = publicDir;
+  configure(directories: SiteDirectories): void {
+    this.#directory = path.join(directories.cacheDir, "inkline");
+    this.#publicDir = directories.publicDir;
+    this.#sourceDir = directories.sourceDir;
   }
 
   /** The directory of VitePress's public files, if the site has one. */
   get publicDir(): string | undefined {
     return this.#publicDir;
+  }
+
+  /** The directory of the site's pages, which `@` names in a path. */
+  get sourceDir(): string | undefined {
+    return this.#sourceDir;
   }
 
   /** Whether a file is one of the copies, as Vite names it. */
@@ -89,9 +125,7 @@ export class Copies {
    */
   copy(ink: string): Copy {
     if (this.#directory === undefined) {
-      throw new Error(
-        "Inkline's Vite plugin is not installed. Wrap the site's configuration in withInkline().",
-      );
+      throw notInstalled();
     }
     const picture = stripInk(readFileSync(ink));
     const hash = createHash("sha256").update(picture.png).digest("hex");

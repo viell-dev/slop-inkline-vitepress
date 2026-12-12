@@ -21,7 +21,18 @@ import { realpathSync } from "node:fs";
 import path from "node:path";
 import type { StateCore, Token } from "markdown-it";
 import type { MarkdownEnv, MarkdownRenderer } from "vitepress";
-import { type Copies, type Copy, isInkPath, isInside } from "./copies.ts";
+import {
+  type Copies,
+  type Copy,
+  isInkPath,
+  isInside,
+  relativeUrl,
+} from "./copies.ts";
+import {
+  inklineShorthand,
+  type ShorthandOptions,
+  type Shorthands,
+} from "./shorthand.ts";
 
 /** What the core rule finds for an ink's image token, for its renderer. */
 interface InkImage {
@@ -30,12 +41,23 @@ interface InkImage {
   readonly copy: Copy;
 }
 
-/** Adds the rules that show inks to a VitePress markdown renderer. */
-export function inklineMarkdown(md: MarkdownRenderer, copies: Copies): void {
+/**
+ * Adds the rules that show inks to a VitePress markdown renderer, and the
+ * shorthand's rule if the site turns it on.
+ */
+export function inklineMarkdown(
+  md: MarkdownRenderer,
+  copies: Copies,
+  shorthand?: Required<ShorthandOptions>,
+): void {
   // The tokens of a render, which markdown-it makes afresh for each one.
   const inks = new WeakMap<Token, InkImage>();
+  const shorthands: Shorthands = new WeakMap();
+  if (shorthand !== undefined) {
+    inklineShorthand(md, shorthand, copies, shorthands);
+  }
   md.core.ruler.push("inkline", (state) => {
-    findInks(state, copies, inks);
+    findInks(state, copies, inks, shorthands);
   });
 
   const image = md.renderer.rules.image;
@@ -73,6 +95,7 @@ function findInks(
   state: StateCore,
   copies: Copies,
   inks: WeakMap<Token, InkImage>,
+  shorthands: Shorthands,
 ): void {
   const env = state.env as Partial<MarkdownEnv>;
   // VitePress renders every page with its path, and a custom container's
@@ -99,8 +122,11 @@ function findInks(
       try {
         copy = copies.copy(file);
       } catch (error) {
+        const written = shorthands.get(token);
+        const ink =
+          written === undefined ? String(src) : `${written} (${String(src)})`;
         throw new Error(
-          `Inkline could not show the ink ${String(src)} in ${describe(page, env)}: ${reason(error)}`,
+          `Inkline could not show the ink ${ink} in ${describe(page, env)}: ${reason(error)}`,
           { cause: error },
         );
       }
@@ -209,15 +235,6 @@ function realPath(file: string): string {
   } catch {
     return path.resolve(file);
   }
-}
-
-/** A copy's path relative to a page, as Vue and Vite resolve imports. */
-function relativeUrl(page: string, file: string): string {
-  const relative = path
-    .relative(path.dirname(page), file)
-    .split(path.sep)
-    .join("/");
-  return relative.startsWith("../") ? relative : `./${relative}`;
 }
 
 function decode(uri: string): string {

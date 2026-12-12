@@ -18,3 +18,7 @@ Changes that a site's author would notice, newest first. Versions follow
   is not a PNG, an ink in VitePress's public directory, which VitePress would
   publish as it is, and an ink in a custom container's title.
 - The development server shows an ink again when its file changes.
+- A shorthand for inks, off unless the site turns it on with
+  `withInkline(config, { shorthand: true })`: `;;tower` in a page's text shows
+  the ink `./inks/tower.ink.png` as the image `![tower](./inks/tower.ink.png)`
+  does. The site can change its trigger and the folder of its inks.

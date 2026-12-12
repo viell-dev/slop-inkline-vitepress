@@ -1,7 +1,8 @@
 /**
  * The markdown rules, in VitePress's own markdown renderer, with its built-in
  * plugins: the attributes syntax, the image rule that adds sizes, and the
- * plugin that moves `<style>` blocks into the page's Vue component.
+ * plugin that moves `<style>` blocks into the page's Vue component. The
+ * shorthand's rule is among them when a test turns it on.
  */
 
 import {
@@ -15,9 +16,19 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { createMarkdownRenderer, type MarkdownEnv } from "vitepress";
+import {
+  createMarkdownRenderer,
+  disposeMdItInstance,
+  type MarkdownEnv,
+  type MarkdownRenderer,
+} from "vitepress";
 import { Copies } from "../../src/copies.ts";
+import { withInkline } from "../../src/index.ts";
 import { inklineMarkdown } from "../../src/markdown.ts";
+import {
+  type ShorthandOptions,
+  shorthandOptions,
+} from "../../src/shorthand.ts";
 import { chunkTypes, makeInk } from "../support/inks.ts";
 
 let root: string;
@@ -42,6 +53,7 @@ beforeAll(() => {
     path.join(root, "inks", "plain.png"),
     makeInk({ width: 8, rects: [] }),
   );
+  writeFileSync(path.join(root, "inks", "塔.ink.png"), tower);
   mkdirSync(path.join(root, "public"));
   writeFileSync(path.join(root, "public", "tower.ink.png"), tower);
   // A link in the public directory to a folder outside it, whose files Vite
@@ -57,22 +69,42 @@ beforeAll(() => {
     "junction",
   );
   copies = new Copies();
-  copies.configure(path.join(root, "cache"), path.join(root, "public"));
+  copies.configure({
+    cacheDir: path.join(root, "cache"),
+    publicDir: path.join(root, "public"),
+    sourceDir: root,
+  });
 });
 
 afterAll(() => {
+  disposeMdItInstance();
   rmSync(root, { recursive: true, force: true });
 });
+
+// VitePress keeps one renderer for the process, made with the first options
+// it is given, so a test with other options has it made again.
+let renderer: { key: string; md: MarkdownRenderer } | undefined;
 
 async function render(
   source: string,
   page = "index.md",
+  shorthand?: ShorthandOptions,
 ): Promise<{ html: string; env: MarkdownEnv }> {
-  const md = await createMarkdownRenderer(root, {
-    config: (md) => {
-      inklineMarkdown(md, copies);
-    },
-  });
+  const key = JSON.stringify(shorthand ?? null);
+  if (renderer?.key !== key) {
+    disposeMdItInstance();
+    const md = await createMarkdownRenderer(root, {
+      config: (md) => {
+        inklineMarkdown(
+          md,
+          copies,
+          shorthand === undefined ? undefined : shorthandOptions(shorthand),
+        );
+      },
+    });
+    renderer = { key, md };
+  }
+  const md = renderer.md;
   const env: MarkdownEnv = {
     path: path.join(root, page),
     relativePath: page,
@@ -219,5 +251,110 @@ describe("an image of an ink", () => {
     );
     expect(html).toMatch(/custom-block-title"><img src="\.\/inks\/plain\.png"/);
     expect(html).toMatch(/class="inkline-symbol /);
+  });
+});
+
+describe("the shorthand", () => {
+  const on: ShorthandOptions = {};
+
+  test("is off unless the site turns it on", async () => {
+    const { html } = await render("The ;;tower rises.");
+    expect(html).toBe("<p>The ;;tower rises.</p>\n");
+  });
+
+  test("shows an ink as the long form does", async () => {
+    const short = await render("The ;;tower rises.", "index.md", on);
+    const long = await render(
+      "The ![tower](./inks/tower.ink.png) rises.",
+      "index.md",
+    );
+    expect(short.html).toMatch(/^<p>The <img [^>]*> rises\.<\/p>$/m);
+    expect(short.html).toBe(long.html);
+    expect(short.env.sfcBlocks?.styles).toEqual(long.env.sfcBlocks?.styles);
+    expect(short.env.includes).toEqual(long.env.includes);
+  });
+
+  test("ends a name at any character but a letter, a digit, - or _", async () => {
+    const { html } = await render("(;;tower;;塔), ;;tower.", "index.md", on);
+    expect(html).toMatch(
+      /^<p>\(<img [^>]*alt="tower"[^>]*><img [^>]*alt="塔"[^>]*>\), <img [^>]*alt="tower"[^>]*>\.<\/p>$/m,
+    );
+    expect(html).toMatch(/src="[^"]*\/塔\.png"/);
+  });
+
+  test("works where the long form does", async () => {
+    const { html } = await render(
+      "*;;tower* [;;tower](./other.md)\n\n| ;;tower |\n| --- |\n| ;;tower |",
+      "index.md",
+      on,
+    );
+    expect(html.match(/<img /g)).toHaveLength(4);
+  });
+
+  test("takes attributes given with VitePress's attribute syntax", async () => {
+    const { html } = await render(";;tower{.large}", "index.md", on);
+    expect(html).toMatch(/ class="large inkline-symbol inkline-[0-9a-f]+"/);
+  });
+
+  test("leaves escapes, code, alternative text, and HTML alone", async () => {
+    const { html } = await render(
+      [
+        '\\;;tower `;;tower` <span title=";;tower">x</span>',
+        "![;;tower](./inks/plain.png) <https://example.com/;;tower>",
+        "",
+        "```",
+        ";;tower",
+        "```",
+      ].join("\n"),
+      "index.md",
+      on,
+    );
+    expect(html).not.toContain("inkline");
+    expect(html).toContain("<p>;;tower <code>;;tower</code>");
+    expect(html).toContain('alt=";;tower"');
+    expect(html).toContain(">https://example.com/;;tower</a>");
+  });
+
+  test("finds a relative folder from the page's own folder", async () => {
+    const { html } = await render(";;tower", "guide/page.md", {
+      folder: "../inks",
+    });
+    expect(html).toMatch(/src="\.\.\/cache\/inkline\/[^"]*\/tower\.png"/);
+  });
+
+  test("finds a folder starting with @ from the site's source directory", async () => {
+    const nested = await render(";;tower", "guide/page.md", {
+      folder: "@/inks",
+    });
+    const top = await render(";;tower", "index.md", { folder: "@inks" });
+    expect(nested.html).toMatch(/src="\.\.\/cache\/inkline\//);
+    expect(top.html).toMatch(/src="\.\/cache\/inkline\//);
+  });
+
+  test("takes another trigger", async () => {
+    const { html } = await render(";;tower ::tower", "index.md", {
+      trigger: "::",
+    });
+    expect(html).toMatch(/^<p>;;tower <img [^>]*><\/p>$/m);
+  });
+
+  test("names the shorthand, its file, and the page when the ink is missing", async () => {
+    await expect(
+      render("The ;;gone ink.", "guide/page.md", { folder: "@/inks" }),
+    ).rejects.toThrow(
+      "Inkline could not show the ink ;;gone (../inks/gone.ink.png) in guide/page.md: the file does not exist",
+    );
+  });
+
+  test.each([
+    [{ trigger: "" }, /trigger "" could be read/],
+    [{ trigger: "ink:" }, /trigger "ink:" could be read/],
+    [{ trigger: "; " }, /trigger "; " could be read/],
+    [{ trigger: "_" }, /trigger "_" could be read/],
+    [{ folder: "/inks" }, /folder "\/inks" is not relative/],
+    [{ folder: "C:/inks" }, /folder "C:\/inks" is not relative/],
+    [{ folder: "https://example.com/inks" }, /is not relative/],
+  ])("refuses options it cannot work with: %o", (options, message) => {
+    expect(() => withInkline({}, { shorthand: options })).toThrow(message);
   });
 });

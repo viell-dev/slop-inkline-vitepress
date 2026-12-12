@@ -20,7 +20,7 @@ test("the package holds the built plugin, its styles, and its documents", () => 
   });
   const [packed] = JSON.parse(output) as Packed[];
   const files = (packed?.files ?? []).map((file) => file.path).sort();
-  const modules = ["copies", "index", "markdown", "png", "vite"];
+  const modules = ["copies", "index", "markdown", "png", "shorthand", "vite"];
   expect(files).toEqual(
     [
       "LICENSE",

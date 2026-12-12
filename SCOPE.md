@@ -47,10 +47,12 @@ each symbol is, how it reads, and what it means, written beside it.
   rather than an ink, and is published as one, so `tower.ink.png` is published
   as `tower.<hash>.png`. What a reader needs to know about an ink is written in
   the page.
+- **A shorthand, off unless a site turns it on.** For text with many inks,
+  `;;tower` can stand for `![tower](./inks/tower.ink.png)`, with the trigger and
+  the folder the site's to choose. It becomes the standard image as the page is
+  built, so it shows and publishes as the image does. It is off by default so
+  that the plugin changes no page that does not ask for it.
 - **VitePress 2 only.**
-
-A shorthand that expands to the standard image, for text with many inks, is
-planned and will be off unless a site turns it on.
 
 ## What it does not cover
 

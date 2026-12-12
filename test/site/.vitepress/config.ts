@@ -9,4 +9,5 @@ export default withInkline(
       search: { provider: "local" },
     },
   }),
+  { shorthand: { folder: "@/inks" } },
 );

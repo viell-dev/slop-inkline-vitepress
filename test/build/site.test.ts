@@ -224,6 +224,18 @@ describe("a built site", () => {
     expect(moon?.style).toBe("--inkline-ratio:1;");
   });
 
+  test("shows an ink written in the shorthand as the long form", () => {
+    const second = readFileSync(
+      path.join(site.dist, "guide/second.html"),
+      "utf8",
+    );
+    const moon = images(second).find((img) => img.id === "moon");
+    const short = images(second).find((img) => img.id === "short-moon");
+    expect(moon).toBeDefined();
+    expect({ ...short, id: "moon" }).toEqual(moon);
+    expect(images(second).filter((img) => img.alt === "tower")).toHaveLength(2);
+  });
+
   test("leaves the mask rules out of the search index", () => {
     const chunks = path.join(site.dist, "assets/chunks");
     const search = files(chunks).filter((file) =>
@@ -277,6 +289,19 @@ describe("the build stops", () => {
     expect(run.code).not.toBe(0);
     expect(run.output).toContain(
       "Inkline could not show the ink ../inks/gone.ink.png in guide/missing.md: the file does not exist",
+    );
+  });
+
+  test("for a missing ink in the shorthand, naming the page and the shorthand", async () => {
+    const root = prepareSite("build-missing-shorthand");
+    writeFileSync(
+      path.join(root, "guide/missing.md"),
+      "# Missing\n\nThe ;;gone ink.\n",
+    );
+    const run = await vitepressCommand("build", root);
+    expect(run.code).not.toBe(0);
+    expect(run.output).toContain(
+      "Inkline could not show the ink ;;gone (../inks/gone.ink.png) in guide/missing.md: the file does not exist",
     );
   });
 
