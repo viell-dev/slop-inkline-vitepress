@@ -8,12 +8,16 @@ on:
   schedule:
     - cron: "41 5 * * 1"
   workflow_dispatch:
+  # The Release workflow runs these checks on the commit it releases.
+  workflow_call:
 
 permissions:
   contents: read
 
+# Called by the Release workflow, github.workflow names Release, whose own
+# group this must not share.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:

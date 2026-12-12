@@ -5,10 +5,8 @@
  *     node scripts/release.ts check <version>     the version can be released
  *     node scripts/release.ts notes <version>     its section of the changelog
  *     node scripts/release.ts dist-tag <version>  its dist-tag on npm
- *     node scripts/release.ts ci <commit>         the commit's required CI passed
  *
- * `notes Unreleased` prints the changes not yet released. `ci` reads the
- * repository from `GITHUB_REPOSITORY` and a token from `GH_TOKEN`.
+ * `notes Unreleased` prints the changes not yet released.
  */
 
 import { readFileSync } from "node:fs";
@@ -35,30 +33,58 @@ export function distTag(version: string): string {
   return match[1] ?? "latest";
 }
 
-/**
- * A section of the changelog, by the version in its heading, without the
- * heading: `## 0.1.0-alpha.1 - 2026-12-12` or `## Unreleased`.
- */
-export function notes(changelog: string, version: string): string | undefined {
-  const lines = changelog.split(/\r?\n/);
-  const start = lines.findIndex(
-    (line) => line === `## ${version}` || line.startsWith(`## ${version} - `),
-  );
-  if (start === -1) {
-    return undefined;
+/** A section of the changelog: its heading's text, and what follows it. */
+interface Section {
+  readonly title: string;
+  readonly body: string;
+}
+
+/** The changelog's `## ` sections, in order. */
+function sections(changelog: string): Section[] {
+  const found: { title: string; lines: string[] }[] = [];
+  for (const line of changelog.split(/\r?\n/)) {
+    const title = /^##\s+(.*?)\s*$/.exec(line)?.[1];
+    if (title === undefined) {
+      found.at(-1)?.lines.push(line);
+    } else {
+      found.push({ title, lines: [] });
+    }
   }
-  const end = lines.findIndex(
-    (line, index) => index > start && line.startsWith("## "),
+  return found.map(({ title, lines }) => ({
+    title,
+    body: lines.join("\n").trim(),
+  }));
+}
+
+/**
+ * The sections of a version, `## 0.1.0-alpha.1 - 2026-12-12`, or of
+ * `## Unreleased`.
+ */
+function sectionsOf(changelog: string, version: string): Section[] {
+  return sections(changelog).filter(
+    ({ title }) => title === version || title.startsWith(`${version} - `),
   );
-  return lines
-    .slice(start + 1, end === -1 ? undefined : end)
-    .join("\n")
-    .trim();
+}
+
+/** A section of the changelog, by its version, without the heading. */
+export function notes(changelog: string, version: string): string | undefined {
+  return sectionsOf(changelog, version)[0]?.body;
+}
+
+/** A real date, as YYYY-MM-DD. */
+function isDate(text: string): boolean {
+  const time = Date.parse(`${text}T00:00:00Z`);
+  return (
+    /^\d{4}-\d{2}-\d{2}$/.test(text) &&
+    !Number.isNaN(time) &&
+    new Date(time).toISOString().startsWith(text)
+  );
 }
 
 /**
  * The problems that stop a version's release, from the package's version and
- * its changelog: none if it can be released.
+ * its changelog: none if it can be released. Whether the section says its
+ * stage is for the release's review.
  */
 export function problems(
   version: string,
@@ -69,19 +95,28 @@ export function problems(
   try {
     distTag(version);
   } catch (error) {
-    found.push((error as Error).message);
+    found.push(error instanceof Error ? error.message : String(error));
   }
   if (packageVersion !== version) {
     found.push(`package.json gives the version ${packageVersion}.`);
   }
-  const section = notes(changelog, version);
-  if (section === undefined || section === "") {
+  const own = sectionsOf(changelog, version);
+  const [section] = own;
+  if (own.length > 1) {
     found.push(
-      `CHANGELOG.md has no section "## ${version} - <date>" with its changes.`,
+      `CHANGELOG.md has ${String(own.length)} sections for ${version}.`,
+    );
+  } else if (
+    section === undefined ||
+    section.body === "" ||
+    !section.title.startsWith(`${version} - `) ||
+    !isDate(section.title.slice(`${version} - `.length))
+  ) {
+    found.push(
+      `CHANGELOG.md has no section "## ${version} - YYYY-MM-DD" with its changes.`,
     );
   }
-  const unreleased = notes(changelog, "Unreleased");
-  if (unreleased !== undefined && unreleased !== "") {
+  if (sectionsOf(changelog, "Unreleased").some(({ body }) => body !== "")) {
     found.push(
       "CHANGELOG.md still lists unreleased changes; move them into the version's section.",
     );
@@ -89,103 +124,14 @@ export function problems(
   return found;
 }
 
-interface CheckRun {
-  readonly name: string;
-  readonly status: string;
-  readonly conclusion: string | null;
-  readonly app: { readonly id: number } | null;
-  readonly completed_at: string | null;
-}
-
-interface RequiredCheck {
-  readonly context: string;
-  readonly integration_id?: number;
-}
-
-/** The checks the ruleset for `main` requires, from its file. */
-export function requiredChecks(ruleset: unknown): RequiredCheck[] {
-  const rules = (ruleset as { rules?: unknown }).rules;
-  if (!Array.isArray(rules)) {
-    throw new Error("The ruleset for main has no rules.");
-  }
-  for (const rule of rules as { type?: unknown; parameters?: unknown }[]) {
-    if (rule.type === "required_status_checks") {
-      const checks = (rule.parameters as { required_status_checks?: unknown })
-        .required_status_checks;
-      if (Array.isArray(checks)) {
-        return checks as RequiredCheck[];
-      }
-    }
-  }
-  throw new Error("The ruleset for main requires no checks.");
-}
-
-/**
- * The required checks a commit has not passed. A check counts by its latest
- * run from the app the ruleset names.
- */
-export function failedChecks(
-  required: readonly RequiredCheck[],
-  runs: readonly CheckRun[],
-): string[] {
-  return required
-    .filter((check) => {
-      const latest = runs
-        .filter(
-          (run) =>
-            run.name === check.context &&
-            (check.integration_id === undefined ||
-              run.app?.id === check.integration_id),
-        )
-        .sort((a, b) =>
-          (b.completed_at ?? "").localeCompare(a.completed_at ?? ""),
-        )[0];
-      return latest?.status !== "completed" || latest.conclusion !== "success";
-    })
-    .map((check) => check.context);
-}
-
-async function checkRuns(commit: string): Promise<CheckRun[]> {
-  const repository = process.env.GITHUB_REPOSITORY;
-  const token = process.env.GH_TOKEN;
-  if (repository === undefined || token === undefined) {
-    throw new Error("Set GITHUB_REPOSITORY and GH_TOKEN to read the CI.");
-  }
-  const response = await fetch(
-    `https://api.github.com/repos/${repository}/commits/${commit}/check-runs?per_page=100`,
-    {
-      headers: {
-        accept: "application/vnd.github+json",
-        authorization: `Bearer ${token}`,
-        "x-github-api-version": "2022-11-28",
-      },
-    },
-  );
-  if (!response.ok) {
-    throw new Error(
-      `GitHub answered ${String(response.status)} for the commit's check runs.`,
-    );
-  }
-  const body = (await response.json()) as {
-    total_count: number;
-    check_runs: CheckRun[];
-  };
-  if (body.total_count > body.check_runs.length) {
-    throw new Error(
-      `The commit has ${String(body.total_count)} check runs, more than one page.`,
-    );
-  }
-  return body.check_runs;
-}
-
 function read(file: string): string {
   return readFileSync(path.join(root, file), "utf8");
 }
 
-async function main(command: string | undefined, argument: string | undefined) {
+function main(command: string | undefined, argument: string | undefined) {
   if (argument === undefined) {
     throw new Error(
-      "Usage: node scripts/release.ts check|notes|dist-tag <version>, or ci <commit>.",
+      "Usage: node scripts/release.ts check|notes|dist-tag <version>.",
     );
   }
   switch (command) {
@@ -213,29 +159,16 @@ async function main(command: string | undefined, argument: string | undefined) {
     case "dist-tag":
       console.log(distTag(argument));
       return;
-    case "ci": {
-      const required = requiredChecks(
-        JSON.parse(read(".github/rulesets/main.json")),
-      );
-      const failed = failedChecks(required, await checkRuns(argument));
-      if (failed.length > 0) {
-        throw new Error(
-          `${argument} has not passed the required checks: ${failed.join(", ")}.`,
-        );
-      }
-      console.log(
-        `${argument} passed ${String(required.length)} required checks.`,
-      );
-      return;
-    }
     default:
       throw new Error(`Unknown command ${String(command)}.`);
   }
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  main(process.argv[2], process.argv[3]).catch((error: unknown) => {
+  try {
+    main(process.argv[2], process.argv[3]);
+  } catch (error) {
     console.error(error instanceof Error ? error.message : error);
     process.exitCode = 1;
-  });
+  }
 }

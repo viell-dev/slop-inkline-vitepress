@@ -1,19 +1,7 @@
-/**
- * The release script's checks, on made-up changelogs and check runs, and on
- * the repository's own ruleset.
- */
+/** The release script's checks, on made-up changelogs. */
 
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { describe, expect, test } from "vitest";
-import {
-  distTag,
-  failedChecks,
-  notes,
-  problems,
-  requiredChecks,
-} from "../../scripts/release.ts";
-import { repository } from "../support/site.ts";
+import { distTag, notes, problems } from "../../scripts/release.ts";
 
 const changelog = `# Changelog
 
@@ -84,62 +72,40 @@ describe("a release", () => {
     );
     expect(problems("0.1.0-alpha.3", "0.1.0-alpha.2", pending)).toEqual([
       "package.json gives the version 0.1.0-alpha.2.",
-      'CHANGELOG.md has no section "## 0.1.0-alpha.3 - <date>" with its changes.',
+      'CHANGELOG.md has no section "## 0.1.0-alpha.3 - YYYY-MM-DD" with its changes.',
       "CHANGELOG.md still lists unreleased changes; move them into the version's section.",
     ]);
     expect(problems("0.1", "0.1", changelog)[0]).toMatch(/is not a version/);
   });
-});
 
-describe("the commit's CI", () => {
-  const required = [
-    { context: "verify", integration_id: 15368 },
-    { context: "browsers", integration_id: 15368 },
-  ];
-  const run = (
-    name: string,
-    conclusion: string | null,
-    completed: string,
-    app = 15368,
-  ) => ({
-    name,
-    status: conclusion === null ? "in_progress" : "completed",
-    conclusion,
-    app: { id: app },
-    completed_at: conclusion === null ? null : completed,
-  });
-
-  test("passes when each required check's latest run succeeded", () => {
-    expect(
-      failedChecks(required, [
-        run("verify", "failure", "2026-12-12T10:00:00Z"),
-        run("verify", "success", "2026-12-12T11:00:00Z"),
-        run("browsers", "success", "2026-12-12T10:00:00Z"),
-      ]),
-    ).toEqual([]);
-  });
-
-  test("fails for a check that is missing, running, failed, or from another app", () => {
-    expect(
-      failedChecks(required, [
-        run("verify", "success", "2026-12-12T10:00:00Z", 1),
-        run("browsers", "success", "2026-12-12T10:00:00Z"),
-        run("browsers", "failure", "2026-12-12T11:00:00Z"),
-      ]),
-    ).toEqual(["verify", "browsers"]);
-    expect(failedChecks(required, [run("verify", null, "")])).toEqual([
-      "verify",
-      "browsers",
+  test.each([
+    ["no date", "## 0.1.0-alpha.2\n"],
+    ["a date that is not one", "## 0.1.0-alpha.2 - 2026-02-30\n"],
+    ["a date in another form", "## 0.1.0-alpha.2 - 20 December 2026\n"],
+  ])("is stopped by a heading with %s", (_, heading) => {
+    const changed = changelog.replace(
+      "## 0.1.0-alpha.2 - 2026-12-20\n",
+      heading,
+    );
+    expect(problems("0.1.0-alpha.2", "0.1.0-alpha.2", changed)).toEqual([
+      'CHANGELOG.md has no section "## 0.1.0-alpha.2 - YYYY-MM-DD" with its changes.',
     ]);
   });
 
-  test("requires what the ruleset for main requires", () => {
-    const ruleset: unknown = JSON.parse(
-      readFileSync(path.join(repository, ".github/rulesets/main.json"), "utf8"),
+  test("is stopped by a second section for the version", () => {
+    const twice = `${changelog}\n## 0.1.0-alpha.2 - 2026-12-21\n\nAgain.\n`;
+    expect(problems("0.1.0-alpha.2", "0.1.0-alpha.2", twice)).toEqual([
+      "CHANGELOG.md has 2 sections for 0.1.0-alpha.2.",
+    ]);
+  });
+
+  test("is stopped by unreleased changes under a heading with spaces after it", () => {
+    const pending = changelog.replace(
+      "## Unreleased\n",
+      "## Unreleased  \n\n- Not yet released.\n",
     );
-    expect(requiredChecks(ruleset)).toContainEqual({
-      context: "browsers",
-      integration_id: 15368,
-    });
+    expect(problems("0.1.0-alpha.2", "0.1.0-alpha.2", pending)).toEqual([
+      "CHANGELOG.md still lists unreleased changes; move them into the version's section.",
+    ]);
   });
 });

@@ -5,10 +5,10 @@ and a GitHub release whose tag is the version, with no `v` prefix. The GitHub
 release carries the package's tarball, the same bytes npm serves, with a
 `SHA256SUMS` file and an attestation of its build provenance. The
 [Release workflow](.github/workflows/release.yml) makes both from a commit on
-`main` whose required CI passed. Published versions, tags, and files are never
-replaced: a correction gets a new version. The tag ruleset in
-[.github/rulesets/](.github/rulesets/) stops a version tag from being moved or
-deleted.
+`main`, after running on it the checks the ruleset for `main` requires.
+Published versions, tags, and files are never replaced: a correction gets a new
+version. The tag ruleset in [.github/rulesets/](.github/rulesets/) stops a
+version tag from being moved or deleted.
 
 ## Versions
 
@@ -65,39 +65,42 @@ the first stable release, the plugin gets a documentation site.
      saying the stage;
    - updates the README's status.
 
-   `node scripts/release.ts check <version>` checks the version, the changelog,
-   and that nothing is left under `Unreleased`. A release pull request gets an
+   `node scripts/release.ts check <version>` checks the version in
+   `package.json`, that the changelog has one section for it, headed with a real
+   date, and that nothing is left under `Unreleased`. The review checks the
+   rest, such as the section saying the stage. A release pull request gets an
    independent review by another agent, as [AGENTS.md](AGENTS.md#review)
    requires, and records its CI, the review, and, for a beta or rc, the evidence
    for the stage.
 
 2. Merge it, then run the workflow on `main` without publishing, and read its
-   summary and artifact:
+   notes and artifact. Note the commit it ran on, the merged release commit:
 
    ```sh
    gh workflow run release.yml --ref main -f version=<version>
    ```
 
-3. Publish:
+3. Publish that commit. The run stops if `main` has moved on since:
 
    ```sh
-   gh workflow run release.yml --ref main -f version=<version> -f publish=true
+   gh workflow run release.yml --ref main -f version=<version> -f commit=<commit> -f publish=true
    ```
 
-4. Check the release on GitHub and the package's page on npm, close the issues
-   the release resolves, and comment on each that it is out in that version.
+4. Check that every job passed, including **verify publication**, look at the
+   release on GitHub and the package's page on npm, close the issues the release
+   resolves, and comment on each that it is out in that version.
 
 ## What the workflow does
 
-- **prepare** checks that the commit passed the checks the ruleset for `main`
-  requires (`node scripts/release.ts ci <commit>`), checks the version, takes
-  the release notes from the changelog, builds and packs the package, and
-  records the tarball's SHA-256 checksum. On a pull request that changes the
-  release steps, and without `publish`, the workflow ends after the next job.
+- **ci** runs the [CI workflow](.github/workflows/ci.yml), which holds the
+  checks the ruleset for `main` requires, on the commit.
+- **prepare** checks the version, takes the release notes from the changelog,
+  builds and packs the package, records the tarball's SHA-256 checksum, and runs
+  the npm job's publish command with `--dry-run`. On a pull request that changes
+  the release steps, and without `publish`, the workflow ends after the next
+  job.
 - **try the package** installs the tarball and VitePress in an empty project
-  with the oldest Node.js the package supports, and loads the plugin. It runs
-  apart from **prepare**, so that what it installs from the registry cannot
-  touch the files the release publishes.
+  with the oldest Node.js the package supports, and loads the plugin.
 - **publish on GitHub** attests the tarball's provenance, creates the release as
   a draft with the tarball, the checksum, and the notes, marked as a prerelease
   for a prerelease version, and publishes it, which creates the tag on the
@@ -105,9 +108,14 @@ the first stable release, the plugin gets a documentation site.
 - **publish on npm** publishes the same tarball by trusted publishing, under the
   version's dist-tag, once trusted publishing is set up as below. npm adds a
   provenance statement that ties the package to the workflow run.
-- **verify publication** downloads the release, checks the checksum, the
-  attestation, the tag's commit, and the version in the tarball, and checks that
-  npm serves the same tarball under the dist-tag.
+- **verify publication** downloads the release and checks the tarball against
+  **prepare**'s checksum, the attestation, the tag's commit, and the package's
+  name and version, and checks that npm serves the same tarball under the
+  dist-tag. Before npm has the version, it says so and leaves npm unchecked.
+
+The later jobs take **prepare**'s artifact by its ID and check the tarball
+against the checksum in **prepare**'s outputs before they use it, so that a job
+that installs packages from the registry cannot put other files in its place.
 
 ## npm
 
@@ -126,32 +134,53 @@ the tarball the workflow attached to its GitHub release:
 gh release download <version> --repo viell-dev/slop-inkline-vitepress --dir release
 cd release
 sha256sum --check SHA256SUMS
-gh attestation verify vitepress-plugin-inkline-obsidian-<version>.tgz --repo viell-dev/slop-inkline-vitepress
-npm publish vitepress-plugin-inkline-obsidian-<version>.tgz --tag alpha --access public
+gh attestation verify vitepress-plugin-inkline-obsidian-<version>.tgz \
+  --repo viell-dev/slop-inkline-vitepress \
+  --signer-workflow viell-dev/slop-inkline-vitepress/.github/workflows/release.yml
+npm publish ./vitepress-plugin-inkline-obsidian-<version>.tgz --tag alpha --access public
 ```
 
 npm asks for the account's second factor. That version has no npm provenance
-statement; the GitHub release's attestation covers the same bytes.
+statement; the GitHub release's attestation covers the same bytes. An agent then
+runs the release run's **verify publication** job again, which now compares the
+package on npm with the build and its `alpha` tag. The release is complete when
+that passes:
 
-Trusted publishing is then set up for the next release. npm drops a new trusted
-publisher that is not used within two days, so set it up when that release is
-ready:
+```sh
+gh run view <run-id> --json jobs --jq '.jobs[] | {name, databaseId}'
+gh run rerun <run-id> --job <databaseId of verify publication>
+```
+
+Trusted publishing is then set up for the next release. A new trusted publisher
+expires unless it makes its first successful publish within two days, so set it
+up when that release is ready:
 
 1. The owner adds a trusted publisher in the package's settings on npmjs.com:
    GitHub Actions, user `viell-dev`, repository `slop-inkline-vitepress`,
-   workflow file `release.yml`, environment `npm`. In the same settings, the
-   owner sets publishing access to require two-factor authentication and
-   disallow tokens.
+   workflow file `release.yml`, environment `npm`. Under allowed actions, the
+   owner allows `npm publish`, since the workflow publishes directly; npm allows
+   only `npm stage publish` unless told otherwise. Managing dist-tags is not
+   needed. In the same settings, the owner sets publishing access to require
+   two-factor authentication and disallow tokens.
 2. An agent sets the repository variable `NPM_TRUSTED_PUBLISHING` to `true`, and
    publishes the release within the two days.
 
+An expired trusted publisher can be neither used nor edited: the owner deletes
+it and adds it again.
+
 ## Recovery
 
-Run the workflow again with the same inputs after a failure part way. A draft
-release is replaced; a published release that holds the same tarball is left as
-it is, and one that holds another stops the run. npm takes each version once: a
-version npm already has with the same tarball is left as it is, and one with
-another stops the run.
+After a failure part way, re-run the run's failed jobs, which reuse its build
+while its artifact lasts, 14 days. A new run with the same inputs builds the
+package again. Either way, a draft release is replaced; a published release that
+holds the same tarball is left as it is, and one that holds another stops the
+run. npm takes each version once: a version npm already has with the same
+tarball is left as it is, and one with another stops the run.
+
+Finish a failed release before releasing a newer version. npm moves a dist-tag
+to whatever version is published under it, even an older one, so once a newer
+version is out, do not run an older one's release again: it stays a GitHub
+release only.
 
 A published version with a defect is not replaced. Release a fixed version, and
 mark the faulty one on npm with

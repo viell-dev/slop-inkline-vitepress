@@ -42,9 +42,11 @@ screenshots use synthetic inks only.
   the copies, `src/markdown.ts` holds the markdown-it rules that show inks,
   `src/shorthand.ts` the rule that turns the shorthand into images,
   `src/vite.ts` the Vite plugin, and `src/index.ts` the one export,
-  `withInkline`. `scripts/release.ts` holds the release's checks. `style.css`
-  places an ink in the line; it follows section 1 of the Obsidian plugin's
-  `styles.css`, without the rules for sizes given in an Obsidian link.
+  `withInkline`. `scripts/release.ts` holds the release's checks of the version
+  and changelog, and the Release workflow runs `ci.yml` on the commit it
+  releases, so `ci.yml` holds every check the ruleset for `main` requires.
+  `style.css` places an ink in the line; it follows section 1 of the Obsidian
+  plugin's `styles.css`, without the rules for sizes given in an Obsidian link.
 - Which chunks a copy keeps is a promise to the site's author: a copy holds no
   record and no text. A change to that list needs an independent review, as
   below.
