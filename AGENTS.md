@@ -39,10 +39,12 @@ screenshots use synthetic inks only.
   `tsc`, and imports its own files with their `.ts` extension, which the build
   rewrites.
 - `src/png.ts` reads an ink's size and makes its copy, `src/copies.ts` stores
-  the copies, `src/markdown.ts` holds the markdown-it rules, `src/vite.ts` the
-  Vite plugin, and `src/index.ts` the one export, `withInkline`. `style.css`
-  places an ink in the line; it follows section 1 of the Obsidian plugin's
-  `styles.css`, without the rules for sizes given in an Obsidian link.
+  the copies, `src/markdown.ts` holds the markdown-it rules that show inks,
+  `src/shorthand.ts` the rule that turns the shorthand into images,
+  `src/vite.ts` the Vite plugin, and `src/index.ts` the one export,
+  `withInkline`. `style.css` places an ink in the line; it follows section 1 of
+  the Obsidian plugin's `styles.css`, without the rules for sizes given in an
+  Obsidian link.
 - Which chunks a copy keeps is a promise to the site's author: a copy holds no
   record and no text. A change to that list needs an independent review, as
   below.
@@ -60,6 +62,14 @@ screenshots use synthetic inks only.
     from the page and without its path, so the core rule cannot make a copy
     there; the image renderer refuses an ink that reaches it without one rather
     than let VitePress publish the file as it is.
+  - The shorthand's rule runs straight after markdown-it's `inline` rule, before
+    VitePress's attribute rule, which comes before `linkify`, and before
+    `text_join`, which VitePress replaces and which joins escaped characters
+    into the text around them.
+  - VitePress gives Vite its site configuration as `vitepress`, whose `srcDir`
+    is the directory a folder starting with `@` names.
+  - VitePress keeps one markdown renderer for the process: a test that renders
+    with other options disposes it first with `disposeMdItInstance`.
   - Vite's `build.assetsInlineLimit` may be a function, and Vite's watcher
     ignores its cache directory and any `test-results/` directory, which is why
     the test sites are in `test-sites/`.

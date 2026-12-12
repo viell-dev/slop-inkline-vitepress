@@ -6,7 +6,20 @@
 import type { UserConfig } from "vitepress";
 import { Copies } from "./copies.ts";
 import { inklineMarkdown } from "./markdown.ts";
+import { type ShorthandOptions, shorthandOptions } from "./shorthand.ts";
 import { inklineVite } from "./vite.ts";
+
+export type { ShorthandOptions } from "./shorthand.ts";
+
+/** What a site can change about Inkline. */
+export interface InklineOptions {
+  /**
+   * Turns on the shorthand for inks: `;;gate` for
+   * `![gate](./inks/gate.ink.png)`. Off by default. `true` turns it on as it
+   * is; an object also changes its trigger or folder.
+   */
+  readonly shorthand?: boolean | ShorthandOptions;
+}
 
 /**
  * Adds Inkline to a VitePress site's configuration, so that a Markdown image
@@ -24,11 +37,18 @@ import { inklineVite } from "./vite.ts";
  *
  * export default withInkline(defineConfig({ title: "My site" }));
  * ```
+ *
+ * @throws If the shorthand's options cannot work: see {@link ShorthandOptions}.
  */
 export function withInkline<ThemeConfig>(
   config: UserConfig<ThemeConfig>,
+  options: InklineOptions = {},
 ): UserConfig<ThemeConfig> {
   const copies = new Copies();
+  const shorthand =
+    options.shorthand === undefined || options.shorthand === false
+      ? undefined
+      : shorthandOptions(options.shorthand === true ? {} : options.shorthand);
   const markdown = config.markdown;
   return {
     ...config,
@@ -36,7 +56,7 @@ export function withInkline<ThemeConfig>(
       ...markdown,
       async config(md) {
         await markdown?.config?.(md);
-        inklineMarkdown(md, copies);
+        inklineMarkdown(md, copies, shorthand);
       },
     },
     vite: {

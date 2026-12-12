@@ -60,6 +60,46 @@ it, so a larger ink is larger text: give it a class with VitePress's attribute
 syntax, as in `![tower](./inks/tower.ink.png){.large}`, and the class a
 `font-size`. An ink wider than the space it is in shrinks evenly to fit it.
 
+## The shorthand
+
+Text with many inks can name them in a shorthand instead, once the site turns it
+on: `;;tower` stands for `![tower](./inks/tower.ink.png)`. It is off by default,
+so that text with `;;` in it reads as it is written.
+
+```ts
+// .vitepress/config.ts
+export default withInkline(defineConfig({ title: "My site" }), {
+  shorthand: true,
+});
+```
+
+- A name is letters in any script, digits, `-`, and `_`, and ends at any other
+  character: `;;ta;;ka` is two inks, and `;;tower.` is the ink `tower` and a
+  full stop. An ink whose name has other characters, such as a space, needs the
+  image.
+- The name is the ink's alternative text, and its file is `<name>.ink.png` in
+  the folder `inks` beside the page.
+- The shorthand is an image in every other way: VitePress's attribute syntax
+  follows it, as in `;;tower{.large}`, and a missing ink stops the build, naming
+  the page and the shorthand.
+- `\;;tower` is text. Code, HTML, an image's alternative text, and the address
+  in an autolink are left as they are.
+
+The trigger and the folder are options:
+
+```ts
+export default withInkline(defineConfig({ title: "My site" }), {
+  shorthand: { trigger: "::", folder: "@/inks" },
+});
+```
+
+- `trigger` is what comes before a name, `;;` by default as in Inkline's insert
+  trigger. It cannot be empty or hold spaces or the characters of a name.
+- `folder` holds the inks, `./inks` by default. A relative folder is found from
+  each page's own folder. A folder starting with `@`, as in `@/inks`, is found
+  from the site's source directory, as VitePress reads `@` in its code snippets
+  and includes, so one folder serves every page.
+
 ## What the site publishes
 
 An ink file holds the strokes it was drawn with, any erased ink, the whole of a

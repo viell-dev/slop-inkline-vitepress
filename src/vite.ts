@@ -18,11 +18,11 @@ function isGitLfsPointer(content: Buffer): boolean {
 }
 
 /**
- * Tells the copies where to go, and keeps them out of Vite's inlining of small
- * files. Vite would otherwise write an ink smaller than its limit, 4 KiB by
- * default, into each place that names it as a data URL: the page's HTML, its
- * JavaScript, and the CSS that gives it its mask, all on every page that uses
- * it. A file is loaded once and cached.
+ * Tells the copies where to go and where the site's pages are, and keeps the
+ * copies out of Vite's inlining of small files. Vite would otherwise write an
+ * ink smaller than its limit, 4 KiB by default, into each place that names it
+ * as a data URL: the page's HTML, its JavaScript, and the CSS that gives it its
+ * mask, all on every page that uses it. A file is loaded once and cached.
  */
 export function inklineVite(copies: Copies): Plugin {
   return {
@@ -48,10 +48,12 @@ export function inklineVite(copies: Copies): Plugin {
       };
     },
     configResolved(config) {
-      copies.configure(
-        config.cacheDir,
-        config.publicDir === "" ? undefined : config.publicDir,
-      );
+      copies.configure({
+        cacheDir: config.cacheDir,
+        publicDir: config.publicDir === "" ? undefined : config.publicDir,
+        // VitePress gives Vite its own resolved configuration.
+        sourceDir: config.vitepress?.srcDir,
+      });
     },
   };
 }

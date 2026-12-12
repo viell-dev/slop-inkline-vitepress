@@ -22,7 +22,7 @@ const lfsPointer = Buffer.from(
 /** The inlining rule the plugin gives Vite for a site's own setting. */
 function inlineRule(assetsInlineLimit?: number | Limit): Limit {
   const copies = new Copies();
-  copies.configure(cacheDir, undefined);
+  copies.configure({ cacheDir });
   const plugin = inklineVite(copies);
   const hook = plugin.config as (config: UserConfig["vite"]) => {
     build: { assetsInlineLimit: Limit };
