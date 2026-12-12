@@ -211,16 +211,18 @@ test.describe("an ink in a page", () => {
     expectDifferent(measured.corner, measured.text, "the transparent corner");
   });
 
-  test("in a heading, is named in the outline by a copy of its name that takes no space", async ({
+  test("in a heading, is named in the outline by a hidden copy of its name", async ({
     page,
   }) => {
     await page.goto("./");
     await expect(page.locator(".VPDocAsideOutline .outline-link")).toHaveText([
       "A heading with tower in it",
     ]);
-    const name = await page.locator("main h2 .inkline-alt").boundingBox();
-    expect(name?.width).toBeLessThanOrEqual(1);
-    expect(name?.height).toBeLessThanOrEqual(1);
+    await expect(page.locator("main h2 .inkline-alt")).toBeHidden();
+    await page.goto("./guide/second.html");
+    await expect(page.locator(".VPDocAsideOutline .outline-link")).toHaveText([
+      "Signs {{ka}} and {{unknown sign}}",
+    ]);
   });
 
   test("grows with the text it is in", async ({ page }) => {

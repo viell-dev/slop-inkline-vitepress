@@ -52,15 +52,10 @@ img.inkline-symbol {
 }
 
 /*
- * In a heading, the plugin writes each ink's alternative text after it, for
- * VitePress's outline and search, which leave images out. The text takes no
- * space and shows nothing; screen readers skip it and read the image's.
+ * In a heading, the plugin writes each ink's alternative text after it in a
+ * hidden span, for VitePress's outline and search, which leave images out.
+ * This keeps it hidden where the site's own styles give spans a display.
  */
 .inkline-alt {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+  display: none !important;
 }
