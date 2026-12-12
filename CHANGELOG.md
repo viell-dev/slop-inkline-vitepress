@@ -5,6 +5,11 @@ Changes that a site's author would notice, newest first. Versions follow
 
 ## Unreleased
 
+## 0.1.0-alpha.1 - 2026-12-12
+
+The first release, an alpha: its features, options, and behaviour may still
+change before a stable release.
+
 ### Added
 
 - A Markdown image whose file name ends `.ink.png` shows as an ink: in the line
