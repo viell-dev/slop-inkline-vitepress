@@ -12,19 +12,24 @@ a note. The site publishes a copy of each ink that holds only the picture.
 
 ## Status
 
-In development, with no release yet. The first release will be an alpha
-published as `vitepress-plugin-inkline-obsidian`; until then, nothing here is
-installable.
+Alpha. The latest release is `0.1.0-alpha.1`, the first: its features, options,
+and behaviour may still change before a stable release.
 [SCOPE.md](https://github.com/viell-dev/slop-inkline-vitepress/blob/main/SCOPE.md)
 says what the plugin is for and what it covers, and
 [CHANGELOG.md](https://github.com/viell-dev/slop-inkline-vitepress/blob/main/CHANGELOG.md)
-what has changed.
+what each release changed.
 
 ## Use
 
 The plugin needs VitePress 2, from `2.0.0-alpha.21`, and Node.js 22.12 or later.
 
-1. Wrap the site's configuration in `withInkline`:
+1. Install it in the site's project:
+
+   ```sh
+   npm install --save-dev vitepress-plugin-inkline-obsidian@alpha
+   ```
+
+2. Wrap the site's configuration in `withInkline`:
 
    ```ts
    // .vitepress/config.ts
@@ -38,7 +43,7 @@ The plugin needs VitePress 2, from `2.0.0-alpha.21`, and Node.js 22.12 or later.
    );
    ```
 
-2. Import the plugin's styles in the site's theme:
+3. Import the plugin's styles in the site's theme:
 
    ```ts
    // .vitepress/theme/index.ts
@@ -48,7 +53,7 @@ The plugin needs VitePress 2, from `2.0.0-alpha.21`, and Node.js 22.12 or later.
    export default DefaultTheme;
    ```
 
-3. Link inks as images, with a path relative to the page:
+4. Link inks as images, with a path relative to the page:
 
    ```md
    The tower ![tower](./inks/tower.ink.png) stands beside the gate.
@@ -104,6 +109,20 @@ export default withInkline(defineConfig({ title: "My site" }), {
   each page's own folder. A folder starting with `@`, as in `@/inks`, is found
   from the site's source directory, as VitePress reads `@` in its code snippets
   and includes, so one folder serves every page.
+
+## Update and remove
+
+Run the install command again for the latest alpha. Each release's changes are
+in
+[CHANGELOG.md](https://github.com/viell-dev/slop-inkline-vitepress/blob/main/CHANGELOG.md).
+
+To remove the plugin, write any shorthand out as images first, as in
+`![tower](./inks/tower.ink.png)`: without the plugin, `;;tower` is only text.
+Then take `withInkline` out of the configuration and the plugin's styles out of
+the theme, and run `npm uninstall vitepress-plugin-inkline-obsidian`. Images of
+inks then show as VitePress shows any image, at the size of their pixels and in
+the colours of the files, and the site publishes the ink files as they are,
+record and text included.
 
 ## What the site publishes
 
