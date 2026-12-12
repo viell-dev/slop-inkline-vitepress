@@ -42,9 +42,11 @@ screenshots use synthetic inks only.
   the copies, `src/markdown.ts` holds the markdown-it rules that show inks,
   `src/shorthand.ts` the rule that turns the shorthand into images,
   `src/vite.ts` the Vite plugin, and `src/index.ts` the one export,
-  `withInkline`. `style.css` places an ink in the line; it follows section 1 of
-  the Obsidian plugin's `styles.css`, without the rules for sizes given in an
-  Obsidian link.
+  `withInkline`. `scripts/release.ts` holds the release's checks of the version
+  and changelog, and the Release workflow runs `ci.yml` on the commit it
+  releases, so `ci.yml` holds every check the ruleset for `main` requires.
+  `style.css` places an ink in the line; it follows section 1 of the Obsidian
+  plugin's `styles.css`, without the rules for sizes given in an Obsidian link.
 - Which chunks a copy keeps is a promise to the site's author: a copy holds no
   record and no text. A change to that list needs an independent review, as
   below.
@@ -98,6 +100,9 @@ in the same way, shared with the owner's other agent-maintained projects.
 - Zero required approvals is deliberate: the repository has a single account,
   and review is as the next section describes.
 - Delete the branch after the merge.
+- Release by [RELEASING.md](RELEASING.md). Releasing routine versions within the
+  plugin's scope is the maintaining agents' work; the first publication of the
+  package, and anything only the owner's npm account can do, is the owner's.
 
 ## Review
 
