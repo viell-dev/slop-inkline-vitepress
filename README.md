@@ -8,7 +8,7 @@ size.
 Inkline saves each symbol as a PNG file whose name ends `.ink.png`. With this
 plugin, a standard Markdown image of such a file, as in
 `![tower](./inks/tower.ink.png)`, shows on the built page as Inkline shows it in
-a note. The site publishes a copy of each ink that holds only the picture.
+a note. The site publishes a copy of the ink that holds only the picture.
 
 ## Status
 
@@ -127,23 +127,19 @@ record and text included.
 ## What the site publishes
 
 An ink file holds the strokes it was drawn with, any erased ink, the whole of a
-traced or imported layer, and text such as its readings and translations. The
-site publishes none of that. For each ink its pages show with a Markdown image
-or the shorthand, the build makes a copy that keeps only the picture, and
-publishes it as a picture: `tower.ink.png` becomes `assets/tower.<hash>.png`.
-The site's own files are left as they are, and the copies are kept in
-VitePress's cache directory, `.vitepress/cache/`.
+traced or imported layer, and text such as its readings and translations. An ink
+the plugin shows publishes none of that. For each ink its pages show with a
+Markdown image or the shorthand, the build makes a copy that keeps only the
+picture, and publishes it as a picture: `tower.ink.png` becomes
+`assets/tower.<hash>.png`. The site's own files are left as they are, and the
+copies are kept in VitePress's cache directory, `.vitepress/cache/`.
 
-Show inks only with Markdown images or the shorthand. Where anything else in the
-site's pages, theme, or style sheets names an ink file and Vite would publish
-the file as it is, the build stops: an HTML image in a page, as in
+Only Markdown images and the shorthand get copies. An ink file that the site
+names any other way, such as an HTML image in a page, as in
 `<img src="./inks/tower.ink.png">`, a Vue component, a script, or a style
-sheet's `url()`. To set an ink's size, give its image a class, as above. The
-build also checks the files Vite builds from them, and stops where a file, or a
-picture written into a page, script, or style sheet, holds an ink's record: an
-ink renamed without `.ink.png`, for instance, or one a style sheet writes into
-itself with `?inline`. These checks are a safeguard against mistakes, with the
-limits below.
+sheet's `url()`, is to VitePress a file like any other, which it publishes as it
+is, with the ink's drawing and text. To set an ink's size, give its image a
+class, as above.
 
 Each copy is published as a file of its own rather than written into the page,
 whatever its size, so the browser loads it once for every page that uses it.
@@ -163,16 +159,6 @@ whatever its size, so the browser loads it once for every page that uses it.
   the image's path.
 - The search box and the page's outline show a heading's text without its inks,
   as they do for any image.
-- The checks that keep ink files out of a site cover what Vite builds from its
-  pages, theme, and style sheets. They do not cover what is built or copied
-  apart from that: the `public` directory, the scripts that
-  [MPA mode](https://vitepress.dev/guide/mpa-mode) builds from
-  `<script client>`, web workers, and what the site's configuration or code
-  writes itself, such as tags added to `head` or a file a script or data loader
-  reads. Keep ink files out of those.
-- The checks run in the build. The development server serves the site's files as
-  they are, so a style sheet that names an ink file shows it there; the build
-  then stops.
 
 ## Contributing
 

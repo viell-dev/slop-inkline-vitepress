@@ -87,25 +87,6 @@ function* chunks(file: Uint8Array): Generator<Chunk> {
   }
 }
 
-/**
- * Whether a file is a PNG that holds an ink's record, an `inKL` chunk, before
- * any fault in it.
- */
-export function holdsRecord(file: Uint8Array): boolean {
-  try {
-    for (const chunk of chunks(file)) {
-      if (chunk.type === "inKL") {
-        return true;
-      }
-    }
-  } catch (error) {
-    if (!(error instanceof PngError)) {
-      throw error;
-    }
-  }
-  return false;
-}
-
 function isAsciiLetter(byte: number): boolean {
   return (byte >= 0x41 && byte <= 0x5a) || (byte >= 0x61 && byte <= 0x7a);
 }
