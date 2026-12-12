@@ -55,12 +55,12 @@
     "@types/markdown-it": "14.2.0",
     "@types/node": "24.19.4",
     "eslint": "10.16.0",
-    "globals": "17.14.0",
-    "prettier": "3.10.1",
+    "globals": "17.15.0",
+    "prettier": "3.10.2",
     "typescript": "6.0.3",
     "typescript-eslint": "8.74.0",
     "vitepress": "2.0.0-alpha.21",
     "vitest": "5.1.2",
-    "vue": "3.5.44"
+    "vue": "3.5.47"
   }
 }
