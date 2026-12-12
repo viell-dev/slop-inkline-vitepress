@@ -111,7 +111,8 @@ the first stable release, the plugin gets a documentation site.
 - **verify publication** downloads the release and checks the tarball against
   **prepare**'s checksum, the attestation, the tag's commit, and the package's
   name and version, and checks that npm serves the same tarball under the
-  dist-tag. Before npm has the version, it says so and leaves npm unchecked.
+  dist-tag. Before npm has the version, it says so in its log and leaves npm
+  unchecked.
 
 The later jobs take **prepare**'s artifact by its ID and check the tarball
 against the checksum in **prepare**'s outputs before they use it, so that a job
@@ -144,7 +145,9 @@ npm asks for the account's second factor. That version has no npm provenance
 statement; the GitHub release's attestation covers the same bytes. An agent then
 runs the release run's **verify publication** job again, which now compares the
 package on npm with the build and its `alpha` tag. The release is complete when
-that passes:
+that job's log says `npm has <version> with this build, tagged alpha.` If it
+says instead that npm does not have the version, which can happen for a few
+minutes after publishing, run it again later:
 
 ```sh
 gh run view <run-id> --json jobs --jq '.jobs[] | {name, databaseId}'

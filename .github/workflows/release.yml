@@ -109,11 +109,20 @@ jobs:
           echo "sha256=$(cut --delimiter=' ' --fields=1 SHA256SUMS)" >> "$GITHUB_OUTPUT"
       # The npm job's command, without publishing. Its path starts with ./,
       # since npm reads one such as release/name.tgz as a GitHub repository.
+      # npm refuses even a dry run of a stable version it has, which the npm
+      # job compares with this build instead of publishing.
       - name: Try the npm command
         env:
+          PACKAGE: ${{ steps.version.outputs.package }}
           TARBALL: ${{ steps.pack.outputs.tarball }}
           DIST_TAG: ${{ steps.version.outputs.dist-tag }}
-        run: npm publish "./release/$TARBALL" --tag "$DIST_TAG" --access public --dry-run
+        run: |
+          version=$(node --print 'require("./package.json").version')
+          if npm view "$PACKAGE@$version" version > /dev/null 2>&1; then
+            echo "npm has $version already, so the npm job would compare it rather than publish it."
+          else
+            npm publish "./release/$TARBALL" --tag "$DIST_TAG" --access public --dry-run
+          fi
       # The later jobs take the artifact by its ID and check the tarball
       # against the checksum in this job's outputs, so that no later job can
       # put other files in its place.
@@ -144,6 +153,11 @@ jobs:
         with:
           artifact-ids: ${{ needs.prepare.outputs.artifact-id }}
           path: release
+      - name: Verify the tarball
+        env:
+          TARBALL: ${{ needs.prepare.outputs.tarball }}
+          SHA256: ${{ needs.prepare.outputs.sha256 }}
+        run: echo "$SHA256  release/$TARBALL" | sha256sum --check --strict
       - name: Install the packed package and VitePress in an empty project
         env:
           TARBALL: ${{ needs.prepare.outputs.tarball }}
@@ -329,7 +343,7 @@ jobs:
           if [ "$NPM" != success ] &&
             ! found=$(npm view "$PACKAGE@$VERSION" version --json 2> /dev/null); then
             if [ "$(jq --raw-output .error.code <<< "$found")" = E404 ]; then
-              echo "npm does not have $VERSION yet. Once it does, run this job again to check it."
+              echo "npm does not have $VERSION, so this run did not check npm. Once npm has it, run this job again."
               exit 0
             fi
             echo "npm could not say whether it has $VERSION: $found" >&2
