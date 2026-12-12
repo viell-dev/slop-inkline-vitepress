@@ -405,6 +405,19 @@ describe("the build stops", () => {
     );
   });
 
+  test("for an ink file a script names with new URL()", async () => {
+    const root = prepareSite("build-new-url");
+    writeFileSync(
+      path.join(root, "url.md"),
+      '# URL\n\n<script setup>\nconst tower = new URL("./inks/tower.ink.png", import.meta.url).href;\n</script>\n\n{{ tower }}\n',
+    );
+    const run = await vitepressCommand("build", root);
+    expect(run.code).not.toBe(0);
+    expect(run.output).toContain(
+      "Inkline cannot let VitePress publish the ink inks/tower.ink.png: something other than a Markdown image or the shorthand names the ink file",
+    );
+  });
+
   test("for an ink in the public directory by a relative path", async () => {
     const root = prepareSite("build-public-relative");
     writeInk(root, "public/tower.ink.png", inks["inks/tower.ink.png"]);
