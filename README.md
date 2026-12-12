@@ -26,7 +26,7 @@ The plugin needs VitePress 2, from `2.0.0-alpha.21`, and Node.js 22.12 or later.
 1. Install it in the site's project:
 
    ```sh
-   npm install --save-dev vitepress-plugin-inkline-obsidian@alpha
+   npm install --save-dev vitepress-plugin-inkline-obsidian
    ```
 
 2. Wrap the site's configuration in `withInkline`:
@@ -114,7 +114,7 @@ export default withInkline(defineConfig({ title: "My site" }), {
 
 ## Update and remove
 
-Run the install command again for the latest alpha. Each release's changes are
+Run the install command again for the latest version. Each release's changes are
 in
 [CHANGELOG.md](https://github.com/viell-dev/slop-inkline-vitepress/blob/main/CHANGELOG.md).
 
