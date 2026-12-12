@@ -65,7 +65,9 @@ screenshots use synthetic inks only.
     heading without its tags, and the page's title the heading's text tokens.
     Its anchor rule runs before the plugin's core rule, so the heading's id
     already holds the image's alternative text, and the label of the heading's
-    link has to be given the ink's text afterwards.
+    link has to be given the ink's text afterwards. VitePress compiles the
+    rendered page as a Vue template, so text the plugin writes into it is marked
+    `v-pre`.
   - VitePress renders a custom container's title with `md.renderInline`, apart
     from the page and without its path, so the core rule cannot make a copy
     there; the image renderer refuses an ink that reaches it without one rather

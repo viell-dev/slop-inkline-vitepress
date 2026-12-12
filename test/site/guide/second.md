@@ -8,4 +8,8 @@ An awkward name: ![ka'a](../inks/Ka'a%20%232.ink.png){#kaa}
 
 Written short, the moon ;;moon{#short-moon} and the tower ;;tower.
 
+## Signs ![{{ka}}](../inks/moon.ink.png) and ![{{unknown sign}}](../inks/moon.ink.png)
+
+Names that Vue would read as expressions in the page's text.
+
 [Back](../index.md)

@@ -238,7 +238,7 @@ describe("a built site", () => {
 
   test("names an ink in a heading where VitePress reads the heading's text", () => {
     expect(index).toMatch(
-      /<h2 id="a-heading-with-tower-in-it" tabindex="-1">A heading with <img [^>]*alt="tower"[^>]*><span class="inkline-alt" aria-hidden="true">tower<\/span> in it <a class="header-anchor" href="#a-heading-with-tower-in-it" aria-label="Permalink to “A heading with tower in it”">/,
+      /<h2 id="a-heading-with-tower-in-it" tabindex="-1">A heading with <img [^>]*alt="tower"[^>]*><span class="inkline-alt" hidden(?:="")?>tower<\/span> in it <a class="header-anchor" href="#a-heading-with-tower-in-it" aria-label="Permalink to “A heading with tower in it”">/,
     );
     const second = readFileSync(
       path.join(site.dist, "guide/second.html"),
@@ -247,6 +247,11 @@ describe("a built site", () => {
     expect(second).toContain(
       "<title>The second page, under the moon | Inkline fixture</title>",
     );
+    // Written as they are, not read by Vue as expressions, which would show
+    // nothing for {{ka}} and stop the build for {{unknown sign}}.
+    expect(second).toMatch(
+      /Signs <img [^>]*alt="\{\{ka\}\}"[^>]*><span class="inkline-alt" hidden(?:="")?>\{\{ka\}\}<\/span> and <img [^>]*><span class="inkline-alt" hidden(?:="")?>\{\{unknown sign\}\}<\/span>/,
+    );
     const chunks = path.join(site.dist, "assets/chunks");
     const search = files(chunks)
       .filter((file) => file.includes("localSearchIndex"))
@@ -254,6 +259,7 @@ describe("a built site", () => {
       .join("\n");
     expect(search).toContain("A heading with tower in it");
     expect(search).toContain("The second page, under the moon");
+    expect(search).toContain("Signs {{ka}} and {{unknown sign}}");
   });
 
   test("leaves the mask rules out of the search index", () => {

@@ -162,16 +162,20 @@ function findInks(
 }
 
 /**
- * Writes each ink's alternative text after it in a heading, hidden from sight
- * and from screen readers, which read the image's.
+ * Writes each ink's alternative text after it in a heading, in a hidden span.
  *
  * VitePress leaves images out wherever it takes a heading's text: the outline
- * reads the text in the page, the search reads the rendered heading without its
- * tags, and the page's title, and its headers where a site asks for them, read
- * the heading's text tokens. The hidden text stands in for the ink in all of
- * them. The heading's id already holds the image's alternative text, and the
- * label of the heading's link, made with the id before this rule runs, gets it
- * here.
+ * reads the text content of the heading in the page, the search reads the
+ * rendered heading without its tags, and the page's title, and its headers
+ * where a site asks for them, read the heading's text tokens. The hidden text
+ * stands in for the ink in all of them. The heading's id already holds the
+ * image's alternative text, and the label of the heading's link, made with the
+ * id before this rule runs, gets it here.
+ *
+ * `hidden` keeps the text out of sight, out of screen readers, which read the
+ * image's own, and out of a selection, which in Firefox already holds the
+ * image's. `v-pre` keeps Vue, which compiles the page as a template, from
+ * reading text such as `{{ka}}` as an expression.
  */
 function nameInksInHeading(
   state: StateCore,
@@ -195,7 +199,8 @@ function nameInksInHeading(
     const open = new state.Token("inkline_alt_open", "span", 1);
     open.attrs = [
       ["class", "inkline-alt"],
-      ["aria-hidden", "true"],
+      ["hidden", ""],
+      ["v-pre", ""],
     ];
     const text = new state.Token("text", "", 0);
     text.content = alt;

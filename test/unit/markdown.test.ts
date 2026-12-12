@@ -260,7 +260,7 @@ describe("an ink in a heading", () => {
       "## A ![tower](./inks/tower.ink.png) heading\n\nThe ![tower](./inks/tower.ink.png) rises.\n\n## No ![](./inks/tower.ink.png) text",
     );
     expect(html).toMatch(
-      /<h2 [^>]*>A <img [^>]*alt="tower"[^>]*><span class="inkline-alt" aria-hidden="true">tower<\/span> heading <a /,
+      /<h2 [^>]*>A <img [^>]*alt="tower"[^>]*><span class="inkline-alt" hidden="" v-pre="">tower<\/span> heading <a /,
     );
     expect(html).toMatch(/<p>The <img [^>]*> rises\.<\/p>/);
     expect(html).toMatch(/<h2 [^>]*>No <img [^>]*alt=""[^>]*> text <a /);
@@ -274,7 +274,7 @@ describe("an ink in a heading", () => {
     expect(html).toContain('<h2 id="a-tower-heading" tabindex="-1">A <img ');
     expect(html).toContain('aria-label="Permalink to “A tower heading”"');
     expect(html).toContain(
-      '<span class="inkline-alt" aria-hidden="true">$&amp; &lt;b&gt;</span>',
+      '<span class="inkline-alt" hidden="" v-pre="">$&amp; &lt;b&gt;</span>',
     );
     expect(html).toContain('aria-label="Permalink to “$&amp; &lt;b&gt;”"');
   });
@@ -289,7 +289,7 @@ describe("an ink in a heading", () => {
   test("names an ink written in the shorthand as the long form", async () => {
     const short = await render("## The ;;tower", "index.md", {});
     const long = await render("## The ![tower](./inks/tower.ink.png)");
-    expect(short.html).toContain('aria-hidden="true">tower</span>');
+    expect(short.html).toContain('v-pre="">tower</span>');
     expect(short.html).toBe(long.html);
   });
 });
