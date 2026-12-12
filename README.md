@@ -14,8 +14,11 @@ a note. The site publishes a copy of each ink that holds only the picture.
 
 In development, with no release yet. The first release will be an alpha
 published as `vitepress-plugin-inkline-obsidian`; until then, nothing here is
-installable. [SCOPE.md](SCOPE.md) says what the plugin is for and what it
-covers, and [CHANGELOG.md](CHANGELOG.md) what has changed.
+installable.
+[SCOPE.md](https://github.com/viell-dev/slop-inkline-vitepress/blob/main/SCOPE.md)
+says what the plugin is for and what it covers, and
+[CHANGELOG.md](https://github.com/viell-dev/slop-inkline-vitepress/blob/main/CHANGELOG.md)
+what has changed.
 
 ## Use
 
@@ -82,8 +85,10 @@ export default withInkline(defineConfig({ title: "My site" }), {
 - The shorthand is an image in every other way: VitePress's attribute syntax
   follows it, as in `;;tower{.large}`, and a missing ink stops the build, naming
   the page and the shorthand.
-- `\;;tower` is text. Code, HTML, an image's alternative text, and the address
-  in an autolink are left as they are.
+- `\;;tower` is text. Code, HTML blocks, the tags of inline HTML and their
+  attributes, an image's alternative text, and the address in an autolink are
+  left as they are. Text between inline HTML tags is read as any text, even in
+  `<code>`; write `\;;` there for the characters themselves.
 
 The trigger and the folder are options:
 
@@ -104,10 +109,22 @@ export default withInkline(defineConfig({ title: "My site" }), {
 
 An ink file holds the strokes it was drawn with, any erased ink, the whole of a
 traced or imported layer, and text such as its readings and translations. The
-site publishes none of that. For each ink its pages use, the build makes a copy
-that keeps only the picture, and publishes it as a picture: `tower.ink.png`
-becomes `assets/tower.<hash>.png`. The site's own files are left as they are,
-and the copies are kept in VitePress's cache directory, `.vitepress/cache/`.
+site publishes none of that. For each ink its pages show with a Markdown image
+or the shorthand, the build makes a copy that keeps only the picture, and
+publishes it as a picture: `tower.ink.png` becomes `assets/tower.<hash>.png`.
+The site's own files are left as they are, and the copies are kept in
+VitePress's cache directory, `.vitepress/cache/`.
+
+Show inks only with Markdown images or the shorthand. Where anything else in the
+site's pages, theme, or style sheets names an ink file and Vite would publish
+the file as it is, the build stops: an HTML image in a page, as in
+`<img src="./inks/tower.ink.png">`, a Vue component, a script, or a style
+sheet's `url()`. To set an ink's size, give its image a class, as above. The
+build also checks the files Vite builds from them, and stops where a file, or a
+picture written into a page, script, or style sheet, holds an ink's record: an
+ink renamed without `.ink.png`, for instance, or one a style sheet writes into
+itself with `?inline`. These checks are a safeguard against mistakes, with the
+limits below.
 
 Each copy is published as a file of its own rather than written into the page,
 whatever its size, so the browser loads it once for every page that uses it.
@@ -127,12 +144,22 @@ whatever its size, so the browser loads it once for every page that uses it.
   the image's path.
 - The search box and the page's outline show a heading's text without its inks,
   as they do for any image.
+- The checks that keep ink files out of a site cover what Vite builds from its
+  pages, theme, and style sheets. They do not cover what is built or copied
+  apart from that: the `public` directory, the scripts that
+  [MPA mode](https://vitepress.dev/guide/mpa-mode) builds from
+  `<script client>`, web workers, and what the site's configuration or code
+  writes itself, such as tags added to `head` or a file a script or data loader
+  reads. Keep ink files out of those.
+- The checks run in the build. The development server serves the site's files as
+  they are, so a style sheet that names an ink file shows it there; the build
+  then stops.
 
 ## Contributing
 
 AI agents write and maintain this plugin, and no person reviews the code.
-[CONTRIBUTING.md](CONTRIBUTING.md) explains how to report problems, request
-features, and contribute.
+[CONTRIBUTING.md](https://github.com/viell-dev/slop-inkline-vitepress/blob/main/CONTRIBUTING.md)
+explains how to report problems, request features, and contribute.
 
 ## License
 
