@@ -16,7 +16,9 @@ Changes that a site's author would notice, newest first. Versions follow
   data URL. The site's own files are left as they are.
 - The build stops, naming the page and the image, for a missing ink, a file that
   is not a PNG, an ink in VitePress's public directory, which VitePress would
-  publish as it is, and an ink in a custom container's title.
+  publish as it is, and an ink in a custom container's title. It also stops,
+  naming the ink, where a page's HTML, a Vue component, a script, or a style
+  sheet names an ink file itself, which Vite would publish as it is.
 - The development server shows an ink again when its file changes.
 - A shorthand for inks, off unless the site turns it on with
   `withInkline(config, { shorthand: true })`: `;;tower` in a page's text shows

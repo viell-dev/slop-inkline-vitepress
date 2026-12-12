@@ -318,6 +318,32 @@ describe("the build stops", () => {
     );
   });
 
+  test("for an ink file a page's HTML imports, which Vite would publish whole", async () => {
+    const root = prepareSite("build-html");
+    writeFileSync(
+      path.join(root, "html.md"),
+      '# HTML\n\n<img src="./inks/tower.ink.png" alt="tower" width="72">\n',
+    );
+    const run = await vitepressCommand("build", root);
+    expect(run.code).not.toBe(0);
+    expect(run.output).toContain(
+      "Inkline cannot let VitePress publish the ink inks/tower.ink.png: a page's HTML, a Vue component, a script, or a style sheet names the ink file itself",
+    );
+  });
+
+  test("for an ink file a style sheet names, which Vite would publish whole", async () => {
+    const root = prepareSite("build-css");
+    writeFileSync(
+      path.join(root, "css.md"),
+      "# CSS\n\n<style>\n.tower { background: url(./inks/tower.ink.png); }\n</style>\n",
+    );
+    const run = await vitepressCommand("build", root);
+    expect(run.code).not.toBe(0);
+    expect(run.output).toContain(
+      "Inkline cannot let VitePress publish the ink inks/tower.ink.png: a page's HTML, a Vue component, a script, or a style sheet names the ink file itself",
+    );
+  });
+
   test("for an ink in the public directory by a relative path", async () => {
     const root = prepareSite("build-public-relative");
     writeInk(root, "public/tower.ink.png", inks["inks/tower.ink.png"]);

@@ -1,6 +1,7 @@
 /**
  * The Vite plugin's rule for inlining small files: never the copies, and the
- * site's own setting, as Vite would apply it, for every other file.
+ * site's own setting, as Vite would apply it, for every other file. And its
+ * refusal of an ink file named directly, as a module or as a file to publish.
  */
 
 import path from "node:path";
@@ -59,5 +60,37 @@ describe("the inlining rule", () => {
     expect(rule("yes.png", large)).toBe(true);
     expect(rule("other.png", small)).toBeUndefined();
     expect(seen).toEqual(["yes.png", "other.png"]);
+  });
+});
+
+describe("an ink file imported directly", () => {
+  const copies = new Copies();
+  copies.configure({ cacheDir, sourceDir: path.resolve("site") });
+  const transform = inklineVite(copies).transform as (
+    code: string,
+    id: string,
+  ) => unknown;
+
+  test("stops the build, naming the ink from the site's source directory", () => {
+    expect(() =>
+      transform("", `${path.resolve("site/inks/tower.ink.png")}?import`),
+    ).toThrow(
+      "Inkline cannot let VitePress publish the ink inks/tower.ink.png: a page's HTML, a Vue component, a script, or a style sheet names the ink file itself",
+    );
+    expect(() => transform("", path.resolve("site/Gate.INK.PNG"))).toThrow(
+      /publish the ink Gate\.INK\.PNG/,
+    );
+  });
+
+  test("stops the build at an ink file Vite would publish, as a style sheet names one", () => {
+    expect(() =>
+      inlineRule(100_000)(path.resolve("inks/tower.ink.png"), small),
+    ).toThrow(/a style sheet names the ink file itself/);
+  });
+
+  test("leaves the copies and every other file alone", () => {
+    expect(transform("", copy)).toBeUndefined();
+    expect(transform("", path.resolve("site/plain.png?url"))).toBeUndefined();
+    expect(transform("", path.resolve("site/index.md"))).toBeUndefined();
   });
 });

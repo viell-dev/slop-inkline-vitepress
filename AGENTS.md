@@ -64,6 +64,11 @@ screenshots use synthetic inks only.
     from the page and without its path, so the core rule cannot make a copy
     there; the image renderer refuses an ink that reaches it without one rather
     than let VitePress publish the file as it is.
+  - Vite imports a file that a page's HTML, a Vue component, or a script names
+    as a module, which the Vite plugin's `transform` hook sees, and publishes a
+    file that a style sheet's `url()` names apart from the modules. Vite asks
+    `build.assetsInlineLimit` about every file it publishes, so the plugin's
+    rule there stops the build at an ink file, as `transform` does.
   - The shorthand's rule runs straight after markdown-it's `inline` rule, before
     VitePress's attribute rule, which comes before `linkify`, and before
     `text_join`, which VitePress replaces and which joins escaped characters
