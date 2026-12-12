@@ -5,6 +5,11 @@ Changes that a site's author would notice, newest first. Versions follow
 
 ## Unreleased
 
+## 0.1.0-alpha.2 - 2026-12-12
+
+An alpha: its features, options, and behaviour may still change before a stable
+release.
+
 ### Added
 
 - In a heading, an ink's alternative text stands in for the ink where VitePress
