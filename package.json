@@ -1,6 +1,6 @@
 {
   "name": "vitepress-plugin-inkline-obsidian",
-  "version": "0.1.0-alpha.1",
+  "version": "0.1.0-alpha.2",
   "description": "A VitePress plugin that shows symbols drawn with the Inkline Obsidian plugin in the line of a page's text, like characters.",
   "keywords": [
     "vitepress",

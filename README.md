@@ -12,8 +12,8 @@ a note. The site publishes a copy of the ink that holds only the picture.
 
 ## Status
 
-Alpha. The latest release is `0.1.0-alpha.1`, the first: its features, options,
-and behaviour may still change before a stable release.
+Alpha. The latest release is `0.1.0-alpha.2`: its features, options, and
+behaviour may still change before a stable release.
 [SCOPE.md](https://github.com/viell-dev/slop-inkline-vitepress/blob/main/SCOPE.md)
 says what the plugin is for and what it covers, and
 [CHANGELOG.md](https://github.com/viell-dev/slop-inkline-vitepress/blob/main/CHANGELOG.md)
