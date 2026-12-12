@@ -254,6 +254,46 @@ describe("an image of an ink", () => {
   });
 });
 
+describe("an ink in a heading", () => {
+  test("has its alternative text after it, hidden, unlike an ink in text", async () => {
+    const { html } = await render(
+      "## A ![tower](./inks/tower.ink.png) heading\n\nThe ![tower](./inks/tower.ink.png) rises.\n\n## No ![](./inks/tower.ink.png) text",
+    );
+    expect(html).toMatch(
+      /<h2 [^>]*>A <img [^>]*alt="tower"[^>]*><span class="inkline-alt" aria-hidden="true">tower<\/span> heading <a /,
+    );
+    expect(html).toMatch(/<p>The <img [^>]*> rises\.<\/p>/);
+    expect(html).toMatch(/<h2 [^>]*>No <img [^>]*alt=""[^>]*> text <a /);
+    expect(html.match(/inkline-alt/g)).toHaveLength(1);
+  });
+
+  test("keeps its id, and names the ink in its link's label", async () => {
+    const { html } = await render(
+      "## A ![tower](./inks/tower.ink.png) heading\n\n## ![$& <b>](./inks/tower.ink.png)",
+    );
+    expect(html).toContain('<h2 id="a-tower-heading" tabindex="-1">A <img ');
+    expect(html).toContain('aria-label="Permalink to “A tower heading”"');
+    expect(html).toContain(
+      '<span class="inkline-alt" aria-hidden="true">$&amp; &lt;b&gt;</span>',
+    );
+    expect(html).toContain('aria-label="Permalink to “$&amp; &lt;b&gt;”"');
+  });
+
+  test("names the ink in the page's title", async () => {
+    const { env } = await render(
+      "# The ![tower](./inks/tower.ink.png) `script`",
+    );
+    expect(env.title).toBe("The tower script");
+  });
+
+  test("names an ink written in the shorthand as the long form", async () => {
+    const short = await render("## The ;;tower", "index.md", {});
+    const long = await render("## The ![tower](./inks/tower.ink.png)");
+    expect(short.html).toContain('aria-hidden="true">tower</span>');
+    expect(short.html).toBe(long.html);
+  });
+});
+
 describe("the shorthand", () => {
   const on: ShorthandOptions = {};
 

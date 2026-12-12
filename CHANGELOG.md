@@ -5,6 +5,13 @@ Changes that a site's author would notice, newest first. Versions follow
 
 ## Unreleased
 
+### Added
+
+- In a heading, an ink's alternative text stands in for the ink where VitePress
+  shows the heading as text: the outline, the search box, the page's title, and
+  the label of the heading's link. Before, these showed the heading without the
+  ink, as they do for any image.
+
 ## 0.1.0-alpha.1 - 2026-12-12
 
 The first release, an alpha: its features, options, and behaviour may still

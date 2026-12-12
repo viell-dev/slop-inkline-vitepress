@@ -1,4 +1,4 @@
-# The second page
+# The second page, under the ![moon](../inks/moon.ink.png)
 
 The moon
 ![moon](../inks/moon.ink.png){#moon}<span class="probe" id="moon-probe"></span>

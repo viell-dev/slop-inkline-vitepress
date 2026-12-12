@@ -236,6 +236,26 @@ describe("a built site", () => {
     expect(images(second).filter((img) => img.alt === "tower")).toHaveLength(2);
   });
 
+  test("names an ink in a heading where VitePress reads the heading's text", () => {
+    expect(index).toMatch(
+      /<h2 id="a-heading-with-tower-in-it" tabindex="-1">A heading with <img [^>]*alt="tower"[^>]*><span class="inkline-alt" aria-hidden="true">tower<\/span> in it <a class="header-anchor" href="#a-heading-with-tower-in-it" aria-label="Permalink to “A heading with tower in it”">/,
+    );
+    const second = readFileSync(
+      path.join(site.dist, "guide/second.html"),
+      "utf8",
+    );
+    expect(second).toContain(
+      "<title>The second page, under the moon | Inkline fixture</title>",
+    );
+    const chunks = path.join(site.dist, "assets/chunks");
+    const search = files(chunks)
+      .filter((file) => file.includes("localSearchIndex"))
+      .map((file) => readFileSync(path.join(chunks, file), "utf8"))
+      .join("\n");
+    expect(search).toContain("A heading with tower in it");
+    expect(search).toContain("The second page, under the moon");
+  });
+
   test("leaves the mask rules out of the search index", () => {
     const chunks = path.join(site.dist, "assets/chunks");
     const search = files(chunks).filter((file) =>
