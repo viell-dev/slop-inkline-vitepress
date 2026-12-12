@@ -219,6 +219,13 @@ test.describe("an ink in a page", () => {
       "A heading with tower in it",
     ]);
     await expect(page.locator("main h2 .inkline-alt")).toBeHidden();
+    // Firefox puts the image's alternative text into a selection, and the
+    // copy must not add it again; the other browsers leave images out.
+    const selected = await page.locator("main h2").evaluate((heading) => {
+      getSelection()?.selectAllChildren(heading);
+      return getSelection()?.toString() ?? "";
+    });
+    expect(selected.match(/tower/g)?.length ?? 0).toBeLessThanOrEqual(1);
     await page.goto("./guide/second.html");
     await expect(page.locator(".VPDocAsideOutline .outline-link")).toHaveText([
       "Signs {{ka}} and {{unknown sign}}",
