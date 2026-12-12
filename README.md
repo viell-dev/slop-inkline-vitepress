@@ -115,14 +115,16 @@ publishes it as a picture: `tower.ink.png` becomes `assets/tower.<hash>.png`.
 The site's own files are left as they are, and the copies are kept in
 VitePress's cache directory, `.vitepress/cache/`.
 
-Anything else that names an ink file stops the build, since Vite would publish
-the file as it is: an HTML image in a page, as in
+Show inks only with Markdown images or the shorthand. Where anything else in the
+site's pages, theme, or style sheets names an ink file and Vite would publish
+the file as it is, the build stops: an HTML image in a page, as in
 `<img src="./inks/tower.ink.png">`, a Vue component, a script, or a style
 sheet's `url()`. To set an ink's size, give its image a class, as above. The
-build also checks what it is about to publish, and stops where a file, or a
+build also checks the files Vite builds from them, and stops where a file, or a
 picture written into a page, script, or style sheet, holds an ink's record: an
 ink renamed without `.ink.png`, for instance, or one a style sheet writes into
-itself with `?inline`.
+itself with `?inline`. These checks are a safeguard against mistakes, with the
+limits below.
 
 Each copy is published as a file of its own rather than written into the page,
 whatever its size, so the browser loads it once for every page that uses it.
@@ -142,9 +144,16 @@ whatever its size, so the browser loads it once for every page that uses it.
   the image's path.
 - The search box and the page's outline show a heading's text without its inks,
   as they do for any image.
-- The checks that keep ink files out of a site run in the build. The development
-  server serves the site's files as they are, so a style sheet that names an ink
-  file shows it there; the build then stops.
+- The checks that keep ink files out of a site cover what Vite builds from its
+  pages, theme, and style sheets. They do not cover what is built or copied
+  apart from that: the `public` directory, the scripts that
+  [MPA mode](https://vitepress.dev/guide/mpa-mode) builds from
+  `<script client>`, web workers, and what the site's configuration or code
+  writes itself, such as tags added to `head` or a file a script or data loader
+  reads. Keep ink files out of those.
+- The checks run in the build. The development server serves the site's files as
+  they are, so a style sheet that names an ink file shows it there; the build
+  then stops.
 
 ## Contributing
 

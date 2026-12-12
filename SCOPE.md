@@ -45,9 +45,11 @@ each symbol is, how it reads, and what it means, written beside it.
   build makes a copy of each ink a page uses that keeps only what shows the
   picture, and leaves the site's source files as they are. A copy is a picture
   rather than an ink, and is published as one, so `tower.ink.png` is published
-  as `tower.<hash>.png`. The build stops where anything but a Markdown image or
-  the shorthand names an ink file, or where anything it would publish holds an
-  ink's record, rather than publish it. What a reader needs to know about an ink
+  as `tower.<hash>.png`. As a safeguard against mistakes, the build stops where
+  the site's pages, theme, or style sheets name an ink file other than through a
+  Markdown image or the shorthand, or where a file Vite builds from them holds
+  an ink's record, rather than publish it. It does not police what the site's
+  own code or configuration publishes. What a reader needs to know about an ink
   is written in the page.
 - **A shorthand, off unless a site turns it on.** For text with many inks,
   `;;tower` can stand for `![tower](./inks/tower.ink.png)`, with the trigger and

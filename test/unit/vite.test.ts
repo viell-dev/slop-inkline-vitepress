@@ -98,7 +98,13 @@ describe("an ink file imported as a module", () => {
       "Inkline cannot let VitePress publish the ink inks/tower.ink.png: something other than a Markdown image or the shorthand names the ink file",
     );
     expect(() => transform("", path.resolve("site/Gate.INK.PNG"))).toThrow(
-      /publish the ink Gate\.INK\.PNG/,
+      /publish the ink Gate\.INK\.PNG:/,
+    );
+  });
+
+  test("names an ink in the public directory by its URL", () => {
+    expect(() => transform("", "/p.ink.png")).toThrow(
+      /publish the ink \/p\.ink\.png:/,
     );
   });
 
@@ -119,8 +125,8 @@ describe("an ink file imported as a module", () => {
 describe("the finished bundle", () => {
   const ink = makeInk({ width: 8, rects: [], reading: "TA" });
   const picture = stripInk(ink).png;
-  const dataUrl = (png: Uint8Array) =>
-    `data:image/png;base64,${Buffer.from(png).toString("base64")}`;
+  const dataUrl = (png: Uint8Array, type = "image/png") =>
+    `data:${type};base64,${Buffer.from(png).toString("base64")}`;
   interface Output {
     readonly fileName: string;
     readonly originalFileNames?: readonly string[];
@@ -192,11 +198,11 @@ describe("the finished bundle", () => {
         },
       ]);
     }).toThrow(
-      "Inkline cannot let VitePress publish assets/style.css: it holds an ink with its drawing and text",
+      "Inkline cannot let VitePress publish assets/style.css: it holds the record of an ink's drawing, and may hold the ink's text",
     );
     expect(() => {
       check([{ fileName: "assets/app.js", code: `"${dataUrl(ink)}"` }]);
-    }).toThrow(/publish assets\/app\.js: it holds an ink/);
+    }).toThrow(/publish assets\/app\.js: it holds the record/);
     expect(() => {
       check([
         {
@@ -205,6 +211,20 @@ describe("the finished bundle", () => {
           source: ink,
         },
       ]);
-    }).toThrow(/publish assets\/renamed\.png: it holds an ink/);
+    }).toThrow(/publish assets\/renamed\.png: it holds the record/);
+  });
+
+  test("finds an ink's record in a data URL of any type", () => {
+    // Vite gives a data URL the type of the file's name, so an ink renamed to
+    // a.jpg is written as image/jpeg.
+    for (const type of [
+      "image/jpeg",
+      "image/PNG",
+      "application/octet-stream",
+    ]) {
+      expect(() => {
+        check([{ fileName: "assets/app.js", code: `"${dataUrl(ink, type)}"` }]);
+      }, type).toThrow(/publish assets\/app\.js: it holds the record/);
+    }
   });
 });

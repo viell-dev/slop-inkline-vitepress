@@ -388,7 +388,7 @@ describe("the build stops", () => {
     const run = await vitepressCommand("build", root);
     expect(run.code).not.toBe(0);
     expect(run.output).toMatch(
-      /Inkline cannot let VitePress publish assets\/\S+\.(?:css|js): it holds an ink with its drawing and text/,
+      /Inkline cannot let VitePress publish assets\/\S+\.(?:css|js): it holds the record of an ink's drawing/,
     );
   });
 
@@ -415,6 +415,21 @@ describe("the build stops", () => {
     expect(run.code).not.toBe(0);
     expect(run.output).toContain(
       "Inkline cannot let VitePress publish the ink inks/tower.ink.png: something other than a Markdown image or the shorthand names the ink file",
+    );
+  });
+
+  test("for an ink renamed to another type, which Vite writes into the page", async () => {
+    const root = prepareSite("build-renamed");
+    // Small enough that Vite writes it into the page as image/jpeg.
+    writeInk(root, "renamed.jpg", { width: 8, rects: [], reading: "X" });
+    writeFileSync(
+      path.join(root, "renamed.md"),
+      "# Renamed\n\n![x](./renamed.jpg)\n",
+    );
+    const run = await vitepressCommand("build", root);
+    expect(run.code).not.toBe(0);
+    expect(run.output).toMatch(
+      /Inkline cannot let VitePress publish \S+: it holds the record of an ink's drawing/,
     );
   });
 
