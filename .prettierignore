@@ -1,0 +1,7 @@
+dist/
+test-results/
+test-sites/
+coverage/
+package-lock.json
+# The fixture pages test Markdown exactly as written.
+test/site/**/*.md
